@@ -8,6 +8,7 @@ import { DonHangModel } from '../models/don_hang_model';
 import { DatBanModel } from '../models/dat_ban_model';
 import { KhachHangModel } from '../models/khach_hang_model';
 import { SupportTicketModel } from '../models/support_ticket_model';
+import { CuocTroChuyenModel } from '../models/cuoc_tro_chuyen_model';
 import { TokenBlacklistService } from './token_blacklist_service';
 
 dotenv.config();
@@ -30,6 +31,9 @@ export const REALTIME_EVENTS = {
   REFUND_BANK_UPDATED: 'refund:bank_updated',
   REFUND_STATUS_CHANGED: 'refund:status_changed',
   REFUND_COMPLETED: 'refund:completed',
+  CHAT_MESSAGE_NEW: 'chat:message_new',
+  CHAT_READ: 'chat:read',
+  CHAT_CONVERSATION_UPDATED: 'chat:conversation_updated',
 } as const;
 
 export interface RealtimeUserPayload {
@@ -222,6 +226,25 @@ export class RealtimeService {
               } else {
                 console.warn(`[RealtimeService] [Security] User #${subId} unauthorized to join ticket:${roomId}`);
               }
+            }
+          } else if (data.roomType === 'chat') {
+            const conv = await AppDataSource.getRepository(CuocTroChuyenModel).findOne({ where: { maCuocTroChuyen: roomId } });
+            let allowed = false;
+            if (conv) {
+              if (userRole === 'ADMIN') {
+                allowed = true;
+              } else if (userRole === 'CUAN_HANG' || userRole === 'CUA_HANG') {
+                const store = await AppDataSource.getRepository(CuaHangModel).findOne({ where: { maTaiKhoan: subId } });
+                allowed = Boolean(store && store.maQuan === conv.maQuan);
+              } else {
+                const kh = await AppDataSource.getRepository(KhachHangModel).findOne({ where: { maTaiKhoan: subId } });
+                allowed = Boolean(kh && kh.maKhachHang === conv.maKhachHang);
+              }
+            }
+            if (allowed) {
+              socket.join(`chat:${roomId}`);
+            } else {
+              socket.emit('error', { code: 'FORBIDDEN_ROOM', message: 'Không có quyền truy cập phòng chat này' });
             }
           }
         } catch (err) {
@@ -558,6 +581,30 @@ export class RealtimeService {
       console.log(`[RealtimeService] [Info] Emitted refund:status_changed (${refund.trangThaiHoanTien}) for store #${maQuan}, order #${refund.maDonHang}`);
     } catch (e) {
       console.error('[RealtimeService] [Warn] Realtime emit error (refund:status_changed):', e);
+    }
+  }
+
+  public emitChatMessageNew(conversationId: number, maKhachHang: number, maQuan: number, payload: any) {
+    if (!this.io) return;
+    try {
+      this.io.to(`chat:${conversationId}`).emit(REALTIME_EVENTS.CHAT_MESSAGE_NEW, payload);
+      this.io.to(`customer:${maKhachHang}`).emit(REALTIME_EVENTS.CHAT_MESSAGE_NEW, payload);
+      this.io.to(`restaurant:${maQuan}`).emit(REALTIME_EVENTS.CHAT_MESSAGE_NEW, payload);
+      this.io.to(`customer:${maKhachHang}`).emit(REALTIME_EVENTS.CHAT_CONVERSATION_UPDATED, payload);
+      this.io.to(`restaurant:${maQuan}`).emit(REALTIME_EVENTS.CHAT_CONVERSATION_UPDATED, payload);
+    } catch (e) {
+      console.error('[RealtimeService] [Warn] Realtime emit error (chat:message_new):', e);
+    }
+  }
+
+  public emitChatRead(conversationId: number, maKhachHang: number, maQuan: number, payload: any) {
+    if (!this.io) return;
+    try {
+      this.io.to(`chat:${conversationId}`).emit(REALTIME_EVENTS.CHAT_READ, payload);
+      this.io.to(`customer:${maKhachHang}`).emit(REALTIME_EVENTS.CHAT_READ, payload);
+      this.io.to(`restaurant:${maQuan}`).emit(REALTIME_EVENTS.CHAT_READ, payload);
+    } catch (e) {
+      console.error('[RealtimeService] [Warn] Realtime emit error (chat:read):', e);
     }
   }
 }

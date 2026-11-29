@@ -305,11 +305,23 @@ export const AdminUsers: React.FC = () => {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetUser) return;
-    const payload = {
-      ...editForm,
-      ngaySinh: toISODate(editForm.ngaySinh),
-      ngaySinhChuQuan: toISODate(editForm.ngaySinhChuQuan),
-    };
+    const isMerchant = editForm.loaiTaiKhoan === 'CUAN_HANG';
+    const payload = isMerchant
+      ? {
+          ...editForm,
+          ngaySinh: toISODate(editForm.ngaySinh),
+          ngaySinhChuQuan: toISODate(editForm.ngaySinhChuQuan),
+        }
+      : {
+          loaiTaiKhoan: editForm.loaiTaiKhoan,
+          hoTen: editForm.hoTen,
+          sdt: editForm.sdt,
+          email: editForm.email,
+          diaChi: editForm.diaChi,
+          avatar: editForm.avatar,
+          ngaySinh: toISODate(editForm.ngaySinh),
+          trangThai: editForm.trangThai,
+        };
 
     setSubmitting(true);
     try {

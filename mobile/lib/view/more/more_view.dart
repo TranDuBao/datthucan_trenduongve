@@ -31,6 +31,8 @@ import '../../widgets/guest_login_dialog.dart';
 import '../login/login_view.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/support_provider.dart';
+import '../../providers/chat_provider.dart';
+import '../chat/conversation_list_view.dart';
 
 class MoreView extends StatefulWidget {
   const MoreView({super.key});
@@ -261,6 +263,7 @@ class _MoreViewState extends State<MoreView> {
     final theme = context.watch<ThemeProvider>();
     final notifCount = context.watch<NotificationProvider>().unreadCount;
     final unreadSupportCount = context.watch<SupportProvider>().unreadTicketsCount;
+    final unreadChatCount = context.watch<ChatProvider>().totalUnread;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
 
@@ -334,6 +337,15 @@ class _MoreViewState extends State<MoreView> {
         "icon": Icons.storefront_outlined,
         "iconBg": const Color(0xFF3D271D),
         "iconColor": const Color(0xFFFC6011),
+      },
+      {
+        "index": "store_chat",
+        "name": lang.isEn ? "Store Messages" : "Tin nhắn cửa hàng",
+        "subtitle": lang.isEn ? "Chat directly with restaurants" : "Trao đổi trực tiếp với quán ăn",
+        "icon": Icons.chat_bubble_outline_rounded,
+        "iconBg": const Color(0xFF3D271D),
+        "iconColor": const Color(0xFFFC6011),
+        "base": unreadChatCount,
       },
       {
         "index": "support",
@@ -565,6 +577,18 @@ class _MoreViewState extends State<MoreView> {
                             break;
                           }
                           _handleBecomeStore();
+                          break;
+                        case "store_chat":
+                          if (GuestLoginDialog.checkGuestAndPrompt(
+                            context,
+                            featureName: lang.isEn ? "Store Messages" : "Tin nhắn cửa hàng",
+                          )) {
+                            break;
+                          }
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const ConversationListView()),
+                          );
                           break;
                         case "support":
                           if (GuestLoginDialog.checkGuestAndPrompt(

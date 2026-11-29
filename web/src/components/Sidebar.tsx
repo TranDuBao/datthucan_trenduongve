@@ -21,6 +21,7 @@ import {
   FileText,
   Headphones,
   Bell,
+  MessageCircle,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -54,6 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const restaurantNav = [
     { title: 'Dashboard', path: '/restaurant/dashboard', icon: LayoutDashboard },
     { title: 'Quản Lý Đơn Hàng', path: '/restaurant/orders', icon: ShoppingBag },
+    { title: 'Tin Nhắn Khách Hàng', path: '/restaurant/messages', icon: MessageCircle },
     { title: 'Thực Đơn Quán', path: '/restaurant/menu', icon: UtensilsCrossed },
     { title: 'Đặt Bàn', path: '/restaurant/reservations', icon: CalendarDays },
     { title: 'Voucher Khuyến Mãi', path: '/restaurant/vouchers', icon: Ticket },

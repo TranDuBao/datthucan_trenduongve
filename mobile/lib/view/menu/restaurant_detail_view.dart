@@ -1,16 +1,15 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../common/color_extension.dart';
 import '../../common/food_translate_helper.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/chat_provider.dart';
 import '../../services/category_service.dart';
 import '../../services/order_service.dart';
 import '../../services/voucher_service.dart';
 import '../../services/review_service.dart';
 import '../../widgets/custom_toast.dart';
 import '../../widgets/skeleton/food_item_skeleton.dart';
-import '../more/my_order_view.dart';
 import '../more/restaurant_reviews_sheet.dart';
 import '../../common_widget/smart_network_image.dart';
 import '../../common/locator.dart';
@@ -19,7 +18,9 @@ import '../../common/food_image_helper.dart';
 import '../../services/socket_service.dart';
 import 'item_details_view.dart';
 import '../reservation/reservation_booking_view.dart';
-import '../../providers/map_provider.dart';
+import '../chat/store_chat_view.dart';
+import 'widgets/restaurant_voucher_section.dart';
+import 'widgets/restaurant_sticky_cart_bar.dart';
 
 import '../../widgets/single_restaurant_warning_modal.dart';
 import '../../widgets/guest_login_dialog.dart';
@@ -303,172 +304,6 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
     }
   }
 
-  void _showCollectVoucherModal(VoucherModel v) {
-    final discountText = v.discountType == 'PERCENT'
-        ? 'Giảm ${v.discount.toInt()}%${v.maxDiscount > 0 ? ' (Tối đa ${_formatVND(v.maxDiscount)})' : ''}'
-        : 'Giảm ${_formatVND(v.discount)}';
-    final minOrderText = v.minOrder > 0 ? ' • Đơn từ ${_formatVND(v.minOrder)}' : ' • Không giới hạn đơn';
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              const Icon(LucideIcons.gift, size: 24, color: Color(0xFFFC6011)),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  "Thu thập Voucher",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: TColor.primary.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: TColor.primary.withOpacity(0.2)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: TColor.primary,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            v.code,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            v.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      "$discountText$minOrderText",
-                      style: TextStyle(color: TColor.secondaryTextOf(context), fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                "Mã ưu đãi này sẽ được lưu trực tiếp vào Ví Voucher của bạn và áp dụng khi thanh toán tại quán.",
-                style: TextStyle(fontSize: 12, color: TColor.secondaryTextOf(context)),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text("Hủy", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TColor.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final res = await VoucherService.collectVoucher(v.id);
-                if (mounted) {
-                  if (res['success'] == true) {
-                    setState(() {
-                      collectedVoucherIds.add(v.id);
-                    });
-                    _showResultModal(
-                      isSuccess: true,
-                      title: "Lưu Voucher Thành Công!",
-                      message: res['message'] ?? "Đã thêm mã ${v.code} vào ví voucher của bạn.",
-                    );
-                  } else {
-                    _showResultModal(
-                      isSuccess: false,
-                      title: "Thông Báo",
-                      message: res['message'] ?? "Không thể lưu voucher",
-                    );
-                  }
-                }
-              },
-              child: const Text("Lấy mã ngay", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _showResultModal({required bool isSuccess, required String title, required String message}) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isSuccess ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                color: isSuccess ? const Color(0xFF10B981) : Colors.redAccent,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: isSuccess ? const Color(0xFF10B981) : Colors.redAccent,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: TColor.secondaryTextOf(context)),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isSuccess ? TColor.primary : Colors.grey,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text("Đóng", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -659,157 +494,117 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // Nút Đặt bàn tại quán (Dine-in)
+                      // Nút Đặt bàn tại quán (Dine-in) + Nhắn tin
                       Container(
                         width: double.infinity,
                         margin: const EdgeInsets.only(bottom: 6),
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            if (GuestLoginDialog.checkGuestAndPrompt(context, featureName: "đặt bàn")) {
-                              return;
-                            }
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ReservationBookingView(
-                                  restaurantObj: widget.restaurantObj,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  if (GuestLoginDialog.checkGuestAndPrompt(context, featureName: "đặt bàn")) {
+                                    return;
+                                  }
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ReservationBookingView(
+                                        restaurantObj: widget.restaurantObj,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.table_restaurant_rounded, color: Color(0xFF10B981), size: 18),
+                                label: Text(
+                                  context.l10n.storeDineInReservation,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF10B981),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.08),
+                                  side: const BorderSide(color: Color(0xFF10B981), width: 1.2),
+                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
                               ),
-                            );
-                          },
-                          icon: const Icon(Icons.table_restaurant_rounded, color: Color(0xFF10B981), size: 18),
-                          label: Text(
-                            context.l10n.storeDineInReservation,
-                            style: const TextStyle(
-                              color: Color(0xFF10B981),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
                             ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.08),
-                            side: const BorderSide(color: Color(0xFF10B981), width: 1.2),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  if (GuestLoginDialog.checkGuestAndPrompt(context, featureName: "nhắn tin với cửa hàng")) {
+                                    return;
+                                  }
+                                  final resIdRaw = widget.restaurantObj['maQuan'] ?? widget.restaurantObj['id'] ?? 0;
+                                  final maQuan = resIdRaw is int ? resIdRaw : int.tryParse(resIdRaw.toString()) ?? 0;
+                                  if (maQuan <= 0) return;
+
+                                  final chatProvider = context.read<ChatProvider>();
+                                  final conv = await chatProvider.openConversation(maQuan);
+                                  if (!context.mounted) return;
+                                  if (conv == null) {
+                                    CustomToast.show(
+                                      context,
+                                      message: chatProvider.error ?? 'Không thể mở cuộc trò chuyện',
+                                      isError: true,
+                                    );
+                                    return;
+                                  }
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => StoreChatView(
+                                        conversationId: conv.maCuocTroChuyen,
+                                        maQuan: maQuan,
+                                        title: resName,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                icon: Icon(Icons.chat_bubble_outline_rounded, color: TColor.primary, size: 17),
+                                label: Text(
+                                  'Nhắn tin',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: TColor.primary,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: TColor.primary.withValues(alpha: 0.08),
+                                  side: BorderSide(color: TColor.primary, width: 1.2),
+                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 14),
 
                       // Dynamic Horizontal Store Promo Voucher Box
-                      if (isLoadingVouchers)
-                        const SizedBox.shrink()
-                      else if (storeVouchers.isNotEmpty)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l10n.storePromotions,
-                              style: TextStyle(
-                                color: TColor.primaryTextOf(context),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            SizedBox(
-                              height: 72,
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: storeVouchers.length,
-                                itemBuilder: (context, index) {
-                                  final v = storeVouchers[index];
-                                  final isCollected = collectedVoucherIds.contains(v.id);
-                                  final isEn = Localizations.localeOf(context).languageCode == 'en';
-                                  final discountText = v.discountType == 'PERCENT'
-                                      ? (isEn
-                                          ? '${v.discount.toInt()}% off${v.maxDiscount > 0 ? ' (Max ${_formatVND(v.maxDiscount)})' : ''}'
-                                          : 'Giảm ${v.discount.toInt()}%${v.maxDiscount > 0 ? ' (Tối đa ${_formatVND(v.maxDiscount)})' : ''}')
-                                      : (isEn
-                                          ? '${_formatVND(v.discount)} off'
-                                          : 'Giảm ${_formatVND(v.discount)}');
-                                  final minOrderText = v.minOrder > 0
-                                      ? (isEn ? ' • Orders from ${_formatVND(v.minOrder)}' : ' • Đơn từ ${_formatVND(v.minOrder)}')
-                                      : '';
-
-                                  return Container(
-                                    width: 270,
-                                    margin: const EdgeInsets.only(right: 10),
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: TColor.primary.withOpacity(0.08),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: TColor.primary.withOpacity(0.25)),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(LucideIcons.gift, size: 18, color: Color(0xFFFC6011)),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                                    decoration: BoxDecoration(
-                                                      color: TColor.primary,
-                                                      borderRadius: BorderRadius.circular(4),
-                                                    ),
-                                                    child: Text(
-                                                      v.code,
-                                                      style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Expanded(
-                                                    child: Text(
-                                                      v.name,
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: TextStyle(color: TColor.primaryTextOf(context), fontSize: 12, fontWeight: FontWeight.w700),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                "$discountText$minOrderText",
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(color: TColor.secondaryTextOf(context), fontSize: 10.5),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        ElevatedButton(
-                                          onPressed: isCollected
-                                              ? null
-                                              : () => _showCollectVoucherModal(v),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: isCollected ? Colors.grey : TColor.primary,
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                            minimumSize: Size.zero,
-                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                          ),
-                                          child: Text(
-                                            isCollected ? context.l10n.voucherCollected : context.l10n.voucherGetCode,
-                                            style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                        ),
+                      RestaurantVoucherSection(
+                        storeVouchers: storeVouchers,
+                        collectedVoucherIds: collectedVoucherIds,
+                        isLoadingVouchers: isLoadingVouchers,
+                        formatVnd: _formatVND,
+                        onVoucherCollected: (id) {
+                          setState(() {
+                            collectedVoucherIds.add(id);
+                          });
+                        },
+                      ),
                       const SizedBox(height: 16),
 
                       // Category Tabs Scrollable Horizontal Bar (only show if multiple categories exist to filter)
@@ -1171,70 +966,10 @@ final img = FoodImageHelper.getFoodImage(item['image'] ?? item['img'], dishName,
           ),
 
           // Sticky Bottom Floating Bar (Image 2 Bottom Bar)
-          if (cart.items.isNotEmpty)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E232E) : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.25),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          context.l10n.storeFloatingCartTotal(cart.items.length),
-                          style: TextStyle(color: TColor.secondaryTextOf(context), fontSize: 11),
-                        ),
-                        Text(
-                          FormatUtils.formatCurrency(cart.total, locale: Localizations.localeOf(context)),
-                          style: TextStyle(
-                            color: TColor.primaryTextOf(context),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        try {
-                          context.read<MapProvider>().selectStopoverRestaurant(Map<String, dynamic>.from(widget.restaurantObj));
-                        } catch (_) {}
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const MyOrderView()),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TColor.primary,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 18),
-                      label: Text(
-                        context.l10n.storeFloatingOrderNow,
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          RestaurantStickyCartBar(
+            restaurantObj: widget.restaurantObj,
+            isDark: isDark,
+          ),
         ],
       ),
     ),

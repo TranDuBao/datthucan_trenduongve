@@ -12,6 +12,7 @@ import 'common/locator.dart';
 import 'common/my_http_overrides.dart';
 import 'common/service_call.dart';
 import 'providers/cart_provider.dart';
+import 'providers/chat_provider.dart';
 import 'providers/language_provider.dart';
 import 'providers/map_provider.dart';
 import 'providers/notification_provider.dart';
@@ -61,6 +62,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => ReservationProvider()),
         ChangeNotifierProvider(create: (_) => SupportProvider()),
+        ChangeNotifierProvider(create: (_) => ChatProvider()),
       ],
       child: const MyApp(defaultHome: StartupView()),
     ),

@@ -82,6 +82,19 @@ export const leaveTicketRoom = (ticketId: number) => {
   }
 };
 
+export const joinChatRoom = (conversationId: number) => {
+  const s = getSocket();
+  if (s && conversationId) {
+    s.emit('room:join', { roomType: 'chat', id: conversationId });
+  }
+};
+
+export const leaveChatRoom = (conversationId: number) => {
+  if (socket && conversationId) {
+    socket.emit('room:leave', { roomType: 'chat', id: conversationId });
+  }
+};
+
 export const disconnectSocket = () => {
   if (socket) {
     socket.disconnect();

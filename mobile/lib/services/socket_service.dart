@@ -258,6 +258,18 @@ class SocketService {
     }
   }
 
+  void joinChatRoom(int conversationId) {
+    if (isConnected && conversationId > 0) {
+      _socket?.emit('room:join', {'roomType': 'chat', 'id': conversationId});
+    }
+  }
+
+  void leaveChatRoom(int conversationId) {
+    if (isConnected && conversationId > 0) {
+      _socket?.emit('room:leave', {'roomType': 'chat', 'id': conversationId});
+    }
+  }
+
   void disconnect() {
     if (_socket != null) {
       _socket?.disconnect();

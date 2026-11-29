@@ -29,6 +29,7 @@ import { RestaurantOrders } from './pages/restaurant/RestaurantOrders';
 import { RestaurantMenu } from './pages/restaurant/RestaurantMenu';
 import { RestaurantVouchers } from './pages/restaurant/RestaurantVouchers';
 import { RestaurantProfile } from './pages/restaurant/RestaurantProfile';
+import { RestaurantChat } from './pages/restaurant/RestaurantChat';
 import { RestaurantReservations } from './pages/restaurant/RestaurantReservations';
 import { RestaurantReviews } from './pages/restaurant/RestaurantReviews';
 
@@ -107,6 +108,7 @@ export const App: React.FC = () => {
             <Route path="/restaurant/dashboard" element={<RestaurantDashboard />} />
             <Route path="/restaurant/revenue" element={<RestaurantRevenue />} />
             <Route path="/restaurant/orders" element={<RestaurantOrders />} />
+            <Route path="/restaurant/messages" element={<RestaurantChat />} />
             <Route path="/restaurant/menu" element={<RestaurantMenu />} />
             <Route path="/restaurant/reservations" element={<RestaurantReservations />} />
             <Route path="/restaurant/vouchers" element={<RestaurantVouchers />} />

@@ -18,6 +18,7 @@ import refundRoutes from './routes/refund_routes';
 import storeRegistrationRoutes from './routes/store_registration_routes';
 import legalDocumentRoutes from './routes/legal_document_routes';
 import supportRoutes from './routes/support_routes';
+import storeChatRoutes from './routes/store_chat_routes';
 
 import { RestaurantController } from './controllers/restaurant_controller';
 import { SystemInfoController } from './controllers/system_info_controller';
@@ -161,6 +162,7 @@ app.use('/api/v1', legalDocumentRoutes);
 app.use('/api', legalDocumentRoutes);
 app.use('/api/v1', supportRoutes);
 app.use('/api', supportRoutes);
+app.use('/api/v1/chat', storeChatRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {

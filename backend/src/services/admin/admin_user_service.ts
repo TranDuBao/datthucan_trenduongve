@@ -284,14 +284,14 @@ export class AdminUserService {
     }
 
     let store = await this.storeRepo.findOne({ where: { maTaiKhoan } });
-    if (!store && (data.loaiTaiKhoan === 'CUAN_HANG' || data.hoTenChuQuan || data.soCCCD)) {
+    if (!store && account.loaiTaiKhoan === 'CUAN_HANG') {
       store = this.storeRepo.create({
         maTaiKhoan,
         tenQuan: data.tenQuan || `Quán ${data.hoTenChuQuan || data.hoTen || account.tenDangNhap}`,
         diaChi: data.diaChi || 'Chưa cập nhật',
       });
     }
-    if (store) {
+    if (store && account.loaiTaiKhoan === 'CUAN_HANG') {
       if (data.tenQuan !== undefined) store.tenQuan = data.tenQuan;
       if (data.diaChi !== undefined) store.diaChi = data.diaChi;
       if (data.avatar !== undefined) store.img = data.avatar;

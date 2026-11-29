@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../providers/map_provider.dart';
+import '../../providers/chat_provider.dart';
+import '../chat/store_chat_view.dart';
 import '../../services/category_service.dart';
 import '../../services/order_service.dart';
 import '../../widgets/custom_toast.dart';
@@ -446,6 +448,60 @@ class _OrderDetailSheetContent extends StatelessWidget {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 40,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final storeId = currentOrder.restaurantId ?? 0;
+                              if (storeId <= 0) {
+                                CustomToast.show(
+                                  context,
+                                  message: 'Không tìm thấy thông tin cửa hàng của đơn này',
+                                  isError: true,
+                                );
+                                return;
+                              }
+                              final chatProvider = context.read<ChatProvider>();
+                              final conv = await chatProvider.openConversation(storeId);
+                              if (!context.mounted) return;
+                              if (conv == null) {
+                                CustomToast.show(
+                                  context,
+                                  message: chatProvider.error ?? 'Không thể mở cuộc trò chuyện',
+                                  isError: true,
+                                );
+                                return;
+                              }
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => StoreChatView(
+                                    conversationId: conv.maCuocTroChuyen,
+                                    maQuan: storeId,
+                                    title: currentOrder.restaurantName,
+                                    initialOrderId: currentOrder.orderId,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFFFC6011), size: 16),
+                            label: const Text(
+                              'Nhắn tin với cửa hàng',
+                              style: TextStyle(
+                                color: Color(0xFFFC6011),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFF4EE),
+                              side: const BorderSide(color: Color(0xFFFFE5D6)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
                         ),
                       ],
                     ),

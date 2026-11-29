@@ -347,29 +347,20 @@ class MapProvider extends ChangeNotifier {
         originController.text = _originPlace!.name;
       }
 
-      // Khôi phục điểm đến đích ban đầu (B) nếu _destinationPlace đang null hoặc đang trỏ tới chính quán
+      // Chỉ tính 2 chặng (Xuất phát -> Quán -> Điểm đến) khi thực sự có điểm đến đích (_destinationPlace != null).
+      // Nếu mua trực tiếp tại cửa hàng (không có điểm đến), chỉ dẫn đường 1 chặng tới quán.
       if (storeLat != null && storeLng != null) {
         final storePos = LatLng(storeLat, storeLng);
-        final bool isDestStore = _destinationPlace != null &&
-            (_destinationPlace!.latLng.latitude - storeLat).abs() < 0.0005 &&
-            (_destinationPlace!.latLng.longitude - storeLng).abs() < 0.0005;
-
-        if (_destinationPlace == null || isDestStore) {
-          if (_savedUserDestination != null &&
-              ((_savedUserDestination!.latLng.latitude - storeLat).abs() >= 0.0005 ||
-               (_savedUserDestination!.latLng.longitude - storeLng).abs() >= 0.0005)) {
-            _destinationPlace = _savedUserDestination;
-            destinationController.text = _savedUserDestination!.name;
-          }
-        }
-
-        // Luôn tính toán lộ trình 2 chặng: Điểm xuất phát -> Quán ghé lấy (Cam) -> Điểm đến đích (Xanh lá)
         final orig = _originPlace?.latLng ?? _currentPosition;
-        final dest = _destinationPlace?.latLng ?? storePos;
+        final destPlace = _destinationPlace;
+        final bool hasDistinctDest = destPlace != null &&
+            ((destPlace.latLng.latitude - storeLat).abs() >= 0.0005 ||
+             (destPlace.latLng.longitude - storeLng).abs() >= 0.0005);
+
         final detour = await _directionsService.getDirections(
           origin: orig,
-          destination: dest,
-          stopover: storePos,
+          destination: hasDistinctDest ? destPlace.latLng : storePos,
+          stopover: hasDistinctDest ? storePos : null,
           mode: _travelMode,
         );
         if (detour != null) {
@@ -495,7 +486,8 @@ class MapProvider extends ChangeNotifier {
       originController.text = _originPlace!.name;
     }
 
-    // 3. Khôi phục điểm đến đích ban đầu mà người dùng đã nhập
+    // 3. Khôi phục điểm đến đích nếu đơn hàng được đặt kèm lộ trình từ Home.
+    // Nếu mua trực tiếp tại cửa hàng (destinationLatLng == null), xóa điểm đến cũ để chỉ dẫn đường tới quán.
     if (destinationLatLng != null &&
         ((destinationLatLng.latitude - storeLatLng.latitude).abs() >= 0.0005 ||
          (destinationLatLng.longitude - storeLatLng.longitude).abs() >= 0.0005)) {
@@ -508,28 +500,10 @@ class MapProvider extends ChangeNotifier {
       _savedUserDestination = _destinationPlace;
       destinationController.text = _destinationPlace!.name;
     } else {
-      final bool isDestStore = _destinationPlace != null &&
-          (_destinationPlace!.latLng.latitude - storeLatLng.latitude).abs() < 0.0005 &&
-          (_destinationPlace!.latLng.longitude - storeLatLng.longitude).abs() < 0.0005;
-
-      if (_destinationPlace == null || isDestStore) {
-        if (_savedUserDestination != null &&
-            ((_savedUserDestination!.latLng.latitude - storeLatLng.latitude).abs() >= 0.0005 ||
-             (_savedUserDestination!.latLng.longitude - storeLatLng.longitude).abs() >= 0.0005)) {
-          _destinationPlace = _savedUserDestination;
-          destinationController.text = _savedUserDestination!.name;
-        } else {
-          // Điểm đến trung tâm mặc định (Quận 1) nếu chưa từng nhập điểm đến nào khác
-          _destinationPlace = PlaceModel(
-            id: 'default_dest_q1',
-            name: 'Quận 1',
-            address: 'Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-            latLng: const LatLng(10.7769, 106.7009),
-          );
-          _savedUserDestination = _destinationPlace;
-          destinationController.text = _destinationPlace!.name;
-        }
-      }
+      _destinationPlace = null;
+      _savedUserDestination = null;
+      _originalRoute = null;
+      destinationController.clear();
     }
 
     // 4. Thiết lập đơn ghé quán và tính toán lộ trình 2 chặng:

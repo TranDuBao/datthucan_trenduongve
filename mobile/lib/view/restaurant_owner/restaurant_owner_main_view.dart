@@ -9,11 +9,13 @@ import '../../common/globs.dart';
 import '../../common/locator.dart';
 import '../../common/service_call.dart';
 import '../../common/user_role_helper.dart';
+import '../../providers/chat_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/restaurant_orders_provider.dart';
 import '../../services/restaurant_owner_service.dart';
 import '../../services/socket_service.dart';
 import '../../widgets/notification_bell.dart';
+import '../chat/conversation_list_view.dart';
 import '../main_tabview/main_tabview.dart';
 import 'restaurant_revenue_view.dart';
 import 'restaurant_store_profile_tab.dart';
@@ -54,6 +56,7 @@ class _RestaurantOwnerMainViewState extends State<RestaurantOwnerMainView> with 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<NotificationProvider>().initialize();
+        context.read<ChatProvider>().loadUnreadCount();
       }
     });
   }
@@ -443,6 +446,10 @@ class _RestaurantOwnerMainViewState extends State<RestaurantOwnerMainView> with 
                   storeProfile: _storeProfile,
                   onProfileUpdated: _loadRestaurantData,
                 ),
+                const ConversationListView(
+                  isRestaurantView: true,
+                  showBackButton: false,
+                ),
               ],
             ),
             bottomNavigationBar: _buildBottomTabBar(context, ordersProvider),
@@ -455,6 +462,7 @@ class _RestaurantOwnerMainViewState extends State<RestaurantOwnerMainView> with 
 
   Widget _buildBottomTabBar(BuildContext context, RestaurantOrdersProvider ordersProvider) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final unreadChatCount = context.watch<ChatProvider>().totalUnread;
     return Container(
       decoration: BoxDecoration(
         color: TColor.navBgOf(context),
@@ -482,6 +490,7 @@ class _RestaurantOwnerMainViewState extends State<RestaurantOwnerMainView> with 
               _buildNavItem(2, 'Voucher', Icons.confirmation_number_rounded),
               _buildNavItem(3, 'Doanh Thu', Icons.bar_chart_rounded),
               _buildNavItem(4, 'Hồ Sơ Quán', Icons.store_rounded),
+              _buildNavItem(5, 'Tin Nhắn', Icons.chat_bubble_rounded, badgeCount: unreadChatCount),
             ],
           ),
         ),
