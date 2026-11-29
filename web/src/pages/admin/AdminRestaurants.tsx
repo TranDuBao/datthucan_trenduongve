@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../api/apiClient';
 import { Search, Plus, Store, Building, RotateCcw, Trash2, Edit3, Filter, UtensilsCrossed, Info, Layers, Tag, TrendingUp } from 'lucide-react';
 import { StatusBadge } from '../../components/StatusBadge';
+import { UserActivityBadge } from '../../components/UserActivityBadge';
 import { Modal } from '../../components/Modal';
 import { NotificationModal } from '../../components/NotificationModal';
 import { ImageCropUpload } from '../../components/ImageCropUpload';
@@ -416,6 +417,7 @@ export const AdminRestaurants: React.FC = () => {
                 <th>Loại Hình Quán</th>
                 <th>Địa Chỉ</th>
                 <th>Số Điện Thoại</th>
+                <th>Hoạt Động Chủ Quán</th>
                 <th>Trạng Thái</th>
                 <th>Thao Tác</th>
               </tr>
@@ -473,6 +475,12 @@ export const AdminRestaurants: React.FC = () => {
                     </td>
                     <td style={{ maxWidth: '240px', color: deleted ? '#94a3b8' : '#475569' }}>{s.diaChi}</td>
                     <td style={{ color: deleted ? '#94a3b8' : '#475569' }}>{s.sdt || 'Chưa có'}</td>
+                    <td>
+                      <UserActivityBadge
+                        isOnline={s.isOnline ?? s.taiKhoanLienKet?.isOnline}
+                        lastLoginAt={s.lanDangNhapCuoi ?? s.taiKhoanLienKet?.lanDangNhapCuoi}
+                      />
+                    </td>
                     <td><StatusBadge status={s.trangThai} /></td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>

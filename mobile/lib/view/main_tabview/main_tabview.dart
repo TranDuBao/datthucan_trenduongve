@@ -21,7 +21,17 @@ class MainTabView extends StatefulWidget {
   const MainTabView({super.key, this.initialTab = 2});
 
   static void switchTab(BuildContext context, int tab, {bool popToRoot = true}) {
-    context.findAncestorStateOfType<MainTabViewState>()?.changeTab(tab, popToRoot: popToRoot);
+    final state = context.findAncestorStateOfType<MainTabViewState>() ?? MainTabViewState.activeInstance;
+    if (popToRoot) {
+      try {
+        Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+      } catch (_) {
+        if (state != null && state.mounted) {
+          Navigator.of(state.context, rootNavigator: true).popUntil((route) => route.isFirst);
+        }
+      }
+    }
+    state?.changeTab(tab, popToRoot: popToRoot);
   }
 
   @override
@@ -29,6 +39,7 @@ class MainTabView extends StatefulWidget {
 }
 
 class MainTabViewState extends State<MainTabView> {
+  static MainTabViewState? activeInstance;
   late int selctTab;
 
   // 5 dedicated navigators for the 5 tabs
@@ -43,12 +54,21 @@ class MainTabViewState extends State<MainTabView> {
   @override
   void initState() {
     super.initState();
+    activeInstance = this;
     selctTab = widget.initialTab;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !UserRoleHelper.isGuest) {
         context.read<NotificationProvider>().initialize();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    if (activeInstance == this) {
+      activeInstance = null;
+    }
+    super.dispose();
   }
 
   Widget _getPageView(int tab) {

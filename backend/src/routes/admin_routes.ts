@@ -8,6 +8,7 @@ import { requireRole } from '../middlewares/role_middleware';
 import { AuditLogController } from '../controllers/audit_log_controller';
 import { ReviewController } from '../controllers/review_controller';
 import { AdminNotificationController } from '../controllers/admin_notification_controller';
+import { ChatReportReasonController } from '../controllers/chat_report_reason_controller';
 
 const router = Router();
 const controller = new AdminController();
@@ -16,6 +17,7 @@ const storeCatController = new StoreCategoryController();
 const systemInfoController = new SystemInfoController();
 const reviewController = new ReviewController();
 const adminNotifController = new AdminNotificationController();
+const chatReasonController = new ChatReportReasonController();
 
 
 // All Admin routes require Auth & ADMIN Role
@@ -92,5 +94,12 @@ router.post('/notifications/:id/cancel', adminNotifController.cancelScheduled as
 router.post('/notifications/:id/test', adminNotifController.sendTest as any);
 router.get('/app-versions', adminNotifController.getAppVersions as any);
 router.put('/app-versions/:platform', adminNotifController.updateAppVersion as any);
+
+// Chat Report & Complaint Reasons Management
+router.get('/chat-report-reasons', chatReasonController.getAllForAdmin as any);
+router.post('/chat-report-reasons', chatReasonController.create as any);
+router.put('/chat-report-reasons/:id', chatReasonController.update as any);
+router.patch('/chat-report-reasons/:id/toggle', chatReasonController.toggle as any);
+router.delete('/chat-report-reasons/:id', chatReasonController.remove as any);
 
 export default router;

@@ -46,6 +46,9 @@ export class TaiKhoanModel {
   @Column({ name: 'lydokhoa', type: 'text', nullable: true })
   lyDoKhoa?: string | null;
 
+  @Column({ name: 'landangnhapcuoi', type: 'timestamp', nullable: true })
+  lanDangNhapCuoi?: Date | null;
+
   @CreateDateColumn({ name: 'ngaytao' })
   ngayTao: Date;
 

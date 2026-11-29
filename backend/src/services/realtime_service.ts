@@ -45,8 +45,14 @@ export interface RealtimeUserPayload {
 export class RealtimeService {
   private static instance: RealtimeService;
   private io: SocketIOServer | null = null;
+  private onlineUserSockets = new Map<number, Set<string>>();
 
   private constructor() {}
+
+  public isUserOnline(maTaiKhoan: number): boolean {
+    const sockets = this.onlineUserSockets.get(Number(maTaiKhoan));
+    return Boolean(sockets && sockets.size > 0);
+  }
 
   public static getInstance(): RealtimeService {
     if (!RealtimeService.instance) {
@@ -103,6 +109,14 @@ export class RealtimeService {
       if (!user) return;
 
       const userSub = Number(user.sub);
+      if (userSub > 0) {
+        let set = this.onlineUserSockets.get(userSub);
+        if (!set) {
+          set = new Set<string>();
+          this.onlineUserSockets.set(userSub, set);
+        }
+        set.add(socket.id);
+      }
       // Auto join personal account room by account ID (maTaiKhoan)
       socket.join(`account:${userSub}`);
       socket.join(`user:${userSub}`);
@@ -255,6 +269,18 @@ export class RealtimeService {
       socket.on('room:leave', (data: { roomType: string; id: number }) => {
         if (!data || !data.roomType || !data.id) return;
         socket.leave(`${data.roomType}:${data.id}`);
+      });
+
+      socket.on('disconnect', () => {
+        if (userSub > 0) {
+          const set = this.onlineUserSockets.get(userSub);
+          if (set) {
+            set.delete(socket.id);
+            if (set.size === 0) {
+              this.onlineUserSockets.delete(userSub);
+            }
+          }
+        }
       });
     });
 

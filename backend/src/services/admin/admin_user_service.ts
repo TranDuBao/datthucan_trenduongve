@@ -48,6 +48,8 @@ export class AdminUserService {
         }
         return {
           ...u,
+          isOnline: RealtimeService.getInstance().isUserOnline(u.maTaiKhoan),
+          lanDangNhapCuoi: u.lanDangNhapCuoi || null,
           cuaHang: store,
         };
       })
@@ -132,7 +134,11 @@ export class AdminUserService {
     }
 
     return {
-      taiKhoan: account,
+      taiKhoan: {
+        ...account,
+        isOnline: RealtimeService.getInstance().isUserOnline(account.maTaiKhoan),
+        lanDangNhapCuoi: account.lanDangNhapCuoi || null,
+      },
       khachHang: account.khachHang || null,
       cuaHang: storeInfo,
       orderStats,

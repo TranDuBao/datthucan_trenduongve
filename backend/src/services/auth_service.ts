@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { UserService } from './user_service';
 import { AppDataSource } from '../config/database';
 import { CuaHangModel } from '../models/cua_hang_model';
+import { TaiKhoanModel } from '../models/tai_khoan_model';
 
 import { OAuth2Client } from 'google-auth-library';
 import { TokenBlacklistService } from './token_blacklist_service';
@@ -286,6 +287,12 @@ export class AuthService {
   }
 
   private async generateTokens(taiKhoan: any, khachHang: any): Promise<AuthTokens> {
+    if (taiKhoan?.maTaiKhoan) {
+      AppDataSource.getRepository(TaiKhoanModel)
+        .update({ maTaiKhoan: Number(taiKhoan.maTaiKhoan) }, { lanDangNhapCuoi: new Date() })
+        .catch(() => {});
+    }
+
     let displayName = khachHang?.hoTen || taiKhoan.tenDangNhap;
     let displayEmail = khachHang?.email || taiKhoan.tenDangNhap;
     let avatarUrl = khachHang?.avatar;

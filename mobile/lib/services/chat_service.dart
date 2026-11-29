@@ -168,5 +168,30 @@ class ChatService {
       debugPrint('[ChatService] markAsRead error: $e');
     }
   }
+
+  static Future<List<String>> getReportReasons(String type) async {
+    try {
+      final url = Uri.parse(
+        '${SVKey.mainUrl}/api/v1/chat/report-reasons?type=$type',
+      );
+      final response = await http
+          .get(url, headers: _headers())
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        if (body['status'] == 'success' && body['data'] is List) {
+          return (body['data'] as List)
+              .map((e) => (e is Map ? e['noiDung']?.toString() : e?.toString()) ?? '')
+              .where((s) => s.trim().isNotEmpty)
+              .toList();
+        }
+      }
+      return [];
+    } catch (e) {
+      debugPrint('[ChatService] getReportReasons error: $e');
+      return [];
+    }
+  }
 }
 

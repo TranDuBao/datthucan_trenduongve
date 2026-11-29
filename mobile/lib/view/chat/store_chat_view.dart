@@ -6,11 +6,10 @@ import 'package:provider/provider.dart';
 import '../../common/color_extension.dart';
 import '../../common/globs.dart';
 import '../../models/chat_model.dart';
-import '../../model/support_model.dart';
 import '../../providers/chat_provider.dart';
-import '../../services/support_service.dart';
 import '../../services/upload_service.dart';
 import '../../widgets/skeleton/chat_skeleton.dart';
+import 'widgets/chat_report_sheet.dart';
 
 class StoreChatView extends StatefulWidget {
   final int conversationId;
@@ -163,23 +162,37 @@ class _StoreChatViewState extends State<StoreChatView> {
         ),
         actions: [
           PopupMenuButton<String>(
+            color: TColor.cardOf(context),
+            surfaceTintColor: Colors.transparent,
+            elevation: 6,
             icon: Icon(Icons.more_vert_rounded, color: TColor.primaryTextOf(context)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: TColor.borderOf(context)),
+            ),
             onSelected: (value) {
-              if (value == 'report') {
-                _showReportSheet(mode: 'report');
-              } else if (value == 'complaint') {
-                _showReportSheet(mode: 'complaint');
+              if (value == 'report' || value == 'complaint') {
+                showChatReportSheet(
+                  context: context,
+                  conversationId: widget.conversationId,
+                  maQuan: widget.maQuan,
+                  title: widget.title,
+                  mode: value,
+                  orderId: _attachedOrderId ?? widget.initialOrderId,
+                );
               }
             },
-            itemBuilder: (ctx) => const [
+            itemBuilder: (ctx) => [
               PopupMenuItem(
                 value: 'report',
                 child: Row(
                   children: [
-                    Icon(Icons.flag_outlined, color: Colors.redAccent, size: 20),
-                    SizedBox(width: 10),
-                    Text('Báo cáo / Tố cáo vi phạm'),
+                    Icon(Icons.flag_outlined, color: TColor.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Báo cáo / Tố cáo vi phạm',
+                      style: TextStyle(color: TColor.primaryTextOf(context), fontWeight: FontWeight.w500),
+                    ),
                   ],
                 ),
               ),
@@ -187,9 +200,12 @@ class _StoreChatViewState extends State<StoreChatView> {
                 value: 'complaint',
                 child: Row(
                   children: [
-                    Icon(Icons.support_agent_rounded, color: Color(0xFFFC6011), size: 20),
-                    SizedBox(width: 10),
-                    Text('Khiếu nại gửi Admin'),
+                    Icon(Icons.support_agent_rounded, color: TColor.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Khiếu nại gửi Admin',
+                      style: TextStyle(color: TColor.primaryTextOf(context), fontWeight: FontWeight.w500),
+                    ),
                   ],
                 ),
               ),
@@ -264,7 +280,17 @@ class _StoreChatViewState extends State<StoreChatView> {
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: GestureDetector(
-        onLongPress: isMine ? null : () => _showReportSheet(targetMessage: msg, mode: 'report'),
+        onLongPress: isMine
+            ? null
+            : () => showChatReportSheet(
+                  context: context,
+                  conversationId: widget.conversationId,
+                  maQuan: widget.maQuan,
+                  title: widget.title,
+                  mode: 'report',
+                  targetMessage: msg,
+                  orderId: _attachedOrderId ?? widget.initialOrderId,
+                ),
         child: Container(
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
         margin: const EdgeInsets.only(bottom: 10),
@@ -547,199 +573,6 @@ class _StoreChatViewState extends State<StoreChatView> {
           ],
         ),
       ),
-    );
-  }
-
-  void _showReportSheet({ChatMessageModel? targetMessage, required String mode}) {
-    final reasons = mode == 'complaint'
-        ? [
-            'Giao sai món / thiếu món / chất lượng kém',
-            'Thái độ phục vụ không phù hợp',
-            'Vấn đề thanh toán / hoàn tiền',
-            'Cửa hàng không phản hồi đơn hàng',
-            'Khiếu nại khác',
-          ]
-        : [
-            'Ngôn từ xúc phạm, đe dọa hoặc quấy rối',
-            'Lừa đảo / yêu cầu chuyển khoản ngoài ứng dụng',
-            'Spam, quảng cáo hoặc nội dung phản cảm',
-            'Thông tin gian dối, sai sự thật',
-            'Vi phạm khác',
-          ];
-
-    String selectedReason = reasons.first;
-    final noteController = TextEditingController();
-    bool isSubmitting = false;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: TColor.cardOf(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                18,
-                16,
-                18,
-                MediaQuery.of(ctx).viewInsets.bottom + 20,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          mode == 'complaint' ? Icons.support_agent_rounded : Icons.flag_rounded,
-                          color: mode == 'complaint' ? TColor.primary : Colors.redAccent,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            mode == 'complaint'
-                                ? 'Gửi khiếu nại đến Admin'
-                                : 'Báo cáo / Tố cáo tin nhắn',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: TColor.primaryTextOf(context),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Yêu cầu của bạn sẽ được chuyển trực tiếp đến Admin xử lý ngay lập tức.',
-                      style: TextStyle(fontSize: 12.5, color: TColor.secondaryTextOf(context)),
-                    ),
-                    if (targetMessage != null && targetMessage.noiDung.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: TColor.textfieldOf(context),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'Tin nhắn bị báo cáo: "${targetMessage.noiDung}"',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontStyle: FontStyle.italic,
-                            color: TColor.primaryTextOf(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    ...reasons.map(
-                      (r) => RadioListTile<String>(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        activeColor: TColor.primary,
-                        title: Text(
-                          r,
-                          style: TextStyle(fontSize: 13.5, color: TColor.primaryTextOf(context)),
-                        ),
-                        value: r,
-                        groupValue: selectedReason,
-                        onChanged: (val) {
-                          if (val != null) setSheetState(() => selectedReason = val);
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: noteController,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: 'Mô tả thêm chi tiết (không bắt buộc)...',
-                        filled: true,
-                        fillColor: TColor.textfieldOf(context),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: mode == 'complaint' ? TColor.primary : Colors.redAccent,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: isSubmitting
-                            ? null
-                            : () async {
-                                setSheetState(() => isSubmitting = true);
-                                final extra = noteController.text.trim();
-                                final msgSnippet = targetMessage != null
-                                    ? '\n- Tin nhắn #${targetMessage.maTinNhan}: "${targetMessage.noiDung}"'
-                                    : '';
-                                final fullDesc = StringBuffer()
-                                  ..writeln('Lý do: $selectedReason')
-                                  ..writeln('- Cuộc trò chuyện #${widget.conversationId} (${widget.title}, Quán #${widget.maQuan})')
-                                  ..write(msgSnippet);
-                                if (extra.isNotEmpty) {
-                                  fullDesc.writeln('\n- Chi tiết bổ sung: $extra');
-                                }
-
-                                final ticket = await SupportService.createTicket(
-                                  CreateTicketRequest(
-                                    loaiSuCo: mode == 'complaint'
-                                        ? 'Khiếu nại đơn hàng / Cửa hàng'
-                                        : 'Báo cáo / Tố cáo tin nhắn',
-                                    tieuDe: mode == 'complaint'
-                                        ? '[Khiếu nại] ${widget.title}'
-                                        : '[Tố cáo chat #${widget.conversationId}] ${widget.title}',
-                                    moTa: fullDesc.toString().trim(),
-                                    maDonHang: _attachedOrderId ?? widget.initialOrderId,
-                                  ),
-                                );
-
-                                if (!mounted) return;
-                                Navigator.pop(sheetCtx);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      ticket != null
-                                          ? 'Đã gửi yêu cầu (#${ticket.maPhieu}) đến Admin xử lý ngay.'
-                                          : 'Không thể gửi báo cáo. Vui lòng thử lại.',
-                                    ),
-                                  ),
-                                );
-                              },
-                        child: isSubmitting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Text(
-                                'Gửi đến Admin ngay',
-                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 }

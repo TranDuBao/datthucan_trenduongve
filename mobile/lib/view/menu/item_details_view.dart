@@ -14,6 +14,8 @@ import '../../widgets/custom_toast.dart';
 import '../../widgets/dish_reviews_section.dart';
 import '../../widgets/dish_customization_section.dart';
 import '../../common_widget/smart_network_image.dart';
+import 'widgets/dish_share_sheet.dart';
+import 'widgets/dish_info_badge.dart';
 import '../../common/food_image_helper.dart';
 import '../../widgets/single_restaurant_warning_modal.dart';
 import '../../common/locator.dart';
@@ -436,7 +438,18 @@ class _ItemDetailsViewState extends State<ItemDetailsView> {
                                 decoration: BoxDecoration(color: Colors.black.withOpacity(0.4), shape: BoxShape.circle),
                                 child: IconButton(
                                   icon: const Icon(Icons.share_rounded, color: Colors.white, size: 20),
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    final dishName = (widget.itemObj["name"] ?? widget.itemObj["tenMonAn"] ?? "Món ăn").toString();
+                                    final rawPrice = widget.itemObj["price"] ?? widget.itemObj["gia"] ?? 0;
+                                    final priceVal = double.tryParse(rawPrice.toString()) ?? 0;
+                                    final storeName = (widget.itemObj["restaurantName"] ?? widget.itemObj["tenQuan"] ?? "").toString();
+                                    showDishShareSheet(
+                                      context: context,
+                                      dishName: dishName,
+                                      priceText: FormatUtils.formatCurrency(priceVal, locale: Localizations.localeOf(context)),
+                                      storeName: storeName,
+                                    );
+                                  },
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -670,7 +683,7 @@ class _ItemDetailsViewState extends State<ItemDetailsView> {
                             children: badges.map((b) {
                               return Padding(
                                 padding: const EdgeInsets.only(right: 8),
-                                child: _infoBadge(context, b["icon"] as IconData, b["text"] as String),
+                                child: DishInfoBadge(icon: b["icon"] as IconData, text: b["text"] as String),
                               );
                             }).toList(),
                           ),
@@ -977,24 +990,5 @@ class _ItemDetailsViewState extends State<ItemDetailsView> {
       return;
     }
     doAdd();
-  }
-
-  Widget _infoBadge(BuildContext context, IconData icon, String text) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2E3B) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: TColor.secondaryTextOf(context)),
-          const SizedBox(width: 5),
-          Text(text, style: TextStyle(color: TColor.primaryTextOf(context), fontSize: 11, fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
   }
 }

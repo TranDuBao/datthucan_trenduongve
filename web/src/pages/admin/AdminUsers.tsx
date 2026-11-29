@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api/apiClient';
 import { StatusBadge } from '../../components/StatusBadge';
+import { UserActivityBadge } from '../../components/UserActivityBadge';
 import { Modal } from '../../components/Modal';
 import { NotificationModal } from '../../components/NotificationModal';
 import { UserDetailModal } from './users/UserDetailModal';
@@ -557,6 +558,7 @@ export const AdminUsers: React.FC = () => {
                 <th>Họ & Tên</th>
                 <th>Email / Số Điện Thoại</th>
                 <th>Vai Trò</th>
+                <th>Hoạt Động & Đăng Nhập</th>
                 <th>Trạng Thái</th>
                 <th style={{ textAlign: 'right' }}>Hành Động</th>
               </tr>
@@ -609,6 +611,9 @@ export const AdminUsers: React.FC = () => {
                   </td>
                   <td>
                     <StatusBadge status={u.loaiTaiKhoan} />
+                  </td>
+                  <td>
+                    <UserActivityBadge isOnline={u.isOnline} lastLoginAt={u.lanDangNhapCuoi} />
                   </td>
                   <td>{formatLockStatus(u)}</td>
                   <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>

@@ -407,14 +407,19 @@ class _OrderDetailSheetContent extends StatelessWidget {
 
                                     final storePos = LatLng(sLat, sLng);
 
-                                    // 2. Đóng bottom sheet
+                                    final mapProvider = Provider.of<MapProvider>(context, listen: false);
+                                    final rootNav = Navigator.of(context, rootNavigator: true);
+                                    final tabState = context.findAncestorStateOfType<MainTabViewState>() ??
+                                        MainTabViewState.activeInstance;
+
+                                    // 2. Đóng bottom sheet & pop toàn bộ màn hình phủ lên trên MainTabView về thẳng Home Map
                                     Navigator.pop(context);
+                                    rootNav.popUntil((route) => route.isFirst);
 
                                     // 3. Chuyển Tab về Home Map (Tab 2)
-                                    MainTabView.switchTab(context, 2);
+                                    tabState?.changeTab(2, popToRoot: true);
 
-                                    // 4. Kích hoạt tính năng Dẫn đường trên MapProvider khôi phục cả 2 chặng
-                                    final mapProvider = Provider.of<MapProvider>(context, listen: false);
+                                    // 4. Kích hoạt tính năng Dẫn đường trên MapProvider
                                     final routeInfo = await OrderRouteStorage.getOrderRoute(currentOrder.orderId);
                                     await mapProvider.navigateToOrderStore(
                                       orderId: currentOrder.orderId,
@@ -428,7 +433,10 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                       status: currentOrder.status,
                                     );
 
-                                    CustomToast.showSuccess(context, "Đang dẫn đường đến ${currentOrder.restaurantName}");
+                                    final toastCtx = tabState != null && tabState.mounted ? tabState.context : null;
+                                    if (toastCtx != null) {
+                                      CustomToast.showSuccess(toastCtx, "Đang dẫn đường đến ${currentOrder.restaurantName}");
+                                    }
                                   },
                                   icon: const Icon(Icons.near_me_outlined, color: Color(0xFFFC6011), size: 16),
                                   label: const Text(

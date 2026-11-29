@@ -40,6 +40,7 @@ import { AppVersionModel } from '../models/app_version_model';
 import { OtpModel } from '../models/otp_model';
 import { CuocTroChuyenModel } from '../models/cuoc_tro_chuyen_model';
 import { TinNhanCuaHangModel } from '../models/tin_nhan_cua_hang_model';
+import { ChatReportReasonModel } from '../models/chat_report_reason_model';
 
 dotenv.config();
 
@@ -91,6 +92,7 @@ export const AppDataSource = new DataSource({
     OtpModel,
     CuocTroChuyenModel,
     TinNhanCuaHangModel,
+    ChatReportReasonModel,
   ],
   migrations: [__dirname + '/../migrations/*.ts'],
   // CRITICAL DB SAFETY RULE: Never drop or synchronize schema automatically!
@@ -729,6 +731,19 @@ export const connectDatabase = async () => {
         ngaytao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
       CREATE INDEX IF NOT EXISTS idx_tin_nhan_cua_hang_conv_created ON tin_nhan_cua_hang(macuoctrochuyen, ngaytao ASC);
+
+      CREATE TABLE IF NOT EXISTS ly_do_bao_cao_chat (
+        malydo SERIAL PRIMARY KEY,
+        loai VARCHAR(20) NOT NULL DEFAULT 'REPORT',
+        noidung VARCHAR(255) NOT NULL,
+        thutu INT NOT NULL DEFAULT 0,
+        isactive BOOLEAN NOT NULL DEFAULT TRUE,
+        ngaytao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        ngaycapnhat TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_ly_do_bao_cao_chat_type_active ON ly_do_bao_cao_chat(loai, isactive, thutu ASC);
+
+      ALTER TABLE taikhoan ADD COLUMN IF NOT EXISTS landangnhapcuoi TIMESTAMP NULL;
     `).catch(() => {});
 
     // Review & Rating Additive Schema Migrations

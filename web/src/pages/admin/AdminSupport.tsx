@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Headphones, Inbox, HelpCircle, PhoneCall, MessageSquare } from 'lucide-react';
+import { Headphones, Inbox, HelpCircle, PhoneCall, MessageSquare, Flag } from 'lucide-react';
 import { SupportInboxTab } from './support/SupportInboxTab';
 import { SupportFaqTab } from './support/SupportFaqTab';
 import { SupportConfigTab } from './support/SupportConfigTab';
 import { SupportFeedbackTab } from './support/SupportFeedbackTab';
+import { SupportChatReasonsTab } from './support/SupportChatReasonsTab';
 
-type TabKey = 'inbox' | 'faq' | 'config' | 'feedback';
+type TabKey = 'inbox' | 'faq' | 'config' | 'feedback' | 'chat-reasons';
 
 export const AdminSupport: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('inbox');
@@ -15,6 +16,7 @@ export const AdminSupport: React.FC = () => {
     { key: 'faq', label: 'Câu Hỏi FAQ', icon: <HelpCircle size={17} /> },
     { key: 'config', label: 'Cấu Hình Liên Hệ', icon: <PhoneCall size={17} /> },
     { key: 'feedback', label: 'Góp Ý & Phản Hồi', icon: <MessageSquare size={17} /> },
+    { key: 'chat-reasons', label: 'Lý Do Báo Cáo Chat', icon: <Flag size={17} /> },
   ];
 
   return (
@@ -117,6 +119,7 @@ export const AdminSupport: React.FC = () => {
         {activeTab === 'faq' && <SupportFaqTab />}
         {activeTab === 'config' && <SupportConfigTab />}
         {activeTab === 'feedback' && <SupportFeedbackTab />}
+        {activeTab === 'chat-reasons' && <SupportChatReasonsTab />}
       </div>
     </div>
   );

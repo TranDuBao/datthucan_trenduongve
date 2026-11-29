@@ -21,6 +21,8 @@ import '../reservation/reservation_booking_view.dart';
 import '../chat/store_chat_view.dart';
 import 'widgets/restaurant_voucher_section.dart';
 import 'widgets/restaurant_sticky_cart_bar.dart';
+import 'widgets/restaurant_search_bar.dart';
+import 'widgets/restaurant_sliver_app_bar.dart';
 
 import '../../widgets/single_restaurant_warning_modal.dart';
 import '../../widgets/guest_login_dialog.dart';
@@ -38,6 +40,10 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
   List<dynamic> categoriesWithItems = [];
   int selectedCategoryIndex = 0;
   bool isFav = false;
+  bool _showSearchBar = false;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   double currentRate = 0.0;
   int currentRatingCount = 0;
@@ -142,6 +148,8 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
     locator<SocketService>().leaveRestaurantRoom(resId);
     locator<SocketService>().offMenuUpdates(_onMenuUpdated);
     locator<SocketService>().offVoucherUpdates(_voucherListener);
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -330,84 +338,27 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
           CustomScrollView(
             slivers: [
               // Header Image & Action Bar
-              SliverAppBar(
-                expandedHeight: 220,
-                pinned: true,
-                backgroundColor: TColor.bgOf(context),
-                leading: Container(
-                  margin: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ),
-                actions: [
-                  Container(
-                    margin: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.search_rounded, color: Colors.white, size: 20),
-                      onPressed: () {},
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.only(top: 8, bottom: 8, right: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: Icon(isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: isFav ? Colors.red : Colors.white, size: 20),
-                      onPressed: () {
-                        setState(() => isFav = !isFav);
-                      },
-                    ),
-                  ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      SmartNetworkImage(
-                        imageUrl: resImg,
-                        width: double.infinity,
-                        height: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Colors.black.withOpacity(0.6), Colors.transparent, Colors.black.withOpacity(0.8)],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        bottom: 16,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: TColor.primary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text(
-                            "15-20 phút • 1.2 km",
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              RestaurantSliverAppBar(
+                resImg: resImg,
+                badgeText: (widget.restaurantObj['time'] ?? '').toString(),
+                isFav: isFav,
+                showSearchBar: _showSearchBar,
+                onBack: () => Navigator.pop(context),
+                onToggleSearch: () {
+                  setState(() {
+                    _showSearchBar = !_showSearchBar;
+                    if (!_showSearchBar) {
+                      _searchQuery = '';
+                      _searchController.clear();
+                    }
+                  });
+                  if (_showSearchBar) {
+                    Future.delayed(const Duration(milliseconds: 80), () {
+                      if (mounted) _searchFocusNode.requestFocus();
+                    });
+                  }
+                },
+                onToggleFav: () => setState(() => isFav = !isFav),
               ),
 
               // Restaurant Info & Offer Card
@@ -605,7 +556,20 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
                           });
                         },
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+
+                      if (_showSearchBar)
+                        RestaurantSearchBar(
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          query: _searchQuery,
+                          onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                          onClose: () => setState(() {
+                            _showSearchBar = false;
+                            _searchQuery = '';
+                            _searchController.clear();
+                          }),
+                        ),
 
                       // Category Tabs Scrollable Horizontal Bar (only show if multiple categories exist to filter)
                       if (categoriesWithItems.length > 1)
@@ -664,13 +628,24 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
                       : SliverList(
                           delegate: SliverChildBuilderDelegate(
                             (context, catIdx) {
-                              if (selectedCategoryIndex != catIdx && selectedCategoryIndex < categoriesWithItems.length) {
-                                // Filter to active selected category
+                              if (_searchQuery.isEmpty &&
+                                  selectedCategoryIndex != catIdx &&
+                                  selectedCategoryIndex < categoriesWithItems.length) {
+                                // Filter to active selected category when not searching
                                 return const SizedBox.shrink();
                               }
 
                               final cat = categoriesWithItems[catIdx];
-                              final List items = cat['items'] ?? [];
+                              final List rawItems = cat['items'] ?? [];
+                              final q = _searchQuery.toLowerCase();
+                              final List items = q.isEmpty
+                                  ? rawItems
+                                  : rawItems.where((it) {
+                                      final name = (it['name'] ?? it['tenMonAn'] ?? '').toString().toLowerCase();
+                                      final desc = (it['description'] ?? it['moTa'] ?? '').toString().toLowerCase();
+                                      return name.contains(q) || desc.contains(q);
+                                    }).toList();
+                              if (items.isEmpty) return const SizedBox.shrink();
 
                               return Padding(
                                 padding: const EdgeInsets.all(16),

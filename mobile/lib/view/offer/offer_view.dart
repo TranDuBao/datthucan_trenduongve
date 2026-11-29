@@ -1,3 +1,4 @@
+import 'package:geolocator/geolocator.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,7 +7,9 @@ import '../../common/color_extension.dart';
 import '../../common/format_utils.dart';
 import '../../common/food_image_helper.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/map_provider.dart';
 import '../../services/category_service.dart';
+import '../../services/voucher_service.dart';
 import '../more/my_order_view.dart';
 import '../../common_widget/smart_network_image.dart';
 import '../menu/restaurant_detail_view.dart';
@@ -75,8 +78,14 @@ class _OfferViewState extends State<OfferView> {
   Future<void> _loadRealRestaurantsFromDB() async {
     setState(() => isLoading = true);
     try {
-      final list = await CategoryService.fetchRestaurantsFromDB();
+      final results = await Future.wait([
+        CategoryService.fetchRestaurantsFromDB(),
+        VoucherService.fetchVouchers().catchError((_) => <VoucherModel>[]),
+      ]);
+      final list = results[0] as List<dynamic>;
+      final allVouchers = results[1] as List<VoucherModel>;
       if (!mounted) return;
+      final userPos = context.read<MapProvider>().validCurrentPosition;
       if (list.isNotEmpty) {
         final formattedList = await Future.wait(list.map((res) async {
           final maQuan = res["maQuan"] ?? res["id"] ?? 0;
@@ -131,13 +140,46 @@ class _OfferViewState extends State<OfferView> {
 
           final String formattedRate = (ratingCount > 0 && rateVal > 0) ? rateVal.toStringAsFixed(1) : "0.0";
 
-          final resName = res["tenQuan"] ?? "Quán ăn lộ trình";
+          final storeVouchers = allVouchers.where((v) => v.maQuan == maQuan).toList();
+          String badgeDiscount = '';
+          if (storeVouchers.isNotEmpty) {
+            final best = storeVouchers.first;
+            if (best.discountType == 'PERCENT') {
+              badgeDiscount = 'GIẢM ${best.discount.toInt()}%';
+            } else {
+              final k = (best.discount / 1000).round();
+              badgeDiscount = k >= 1 ? 'GIẢM ${k}K' : 'ƯU ĐÃI';
+            }
+          }
+
+          String realDistanceTime = '';
+          final sLat = double.tryParse((res['lat'] ?? res['latitude'] ?? '').toString());
+          final sLng = double.tryParse((res['lng'] ?? res['longitude'] ?? '').toString());
+          if (userPos != null && sLat != null && sLng != null && sLat != 0 && sLng != 0) {
+            final meters = Geolocator.distanceBetween(
+              userPos.latitude,
+              userPos.longitude,
+              sLat,
+              sLng,
+            );
+            final km = meters / 1000.0;
+            final mins = (km / 25.0 * 60.0).ceil().clamp(2, 120);
+            final kmText = km < 1 ? '${meters.round()} m' : '${km.toStringAsFixed(1)} km';
+            realDistanceTime = '~$mins phút • $kmText';
+          }
+
+          final realCategory = (res['danhMuc'] ?? res['loaiHinh'] ?? '').toString().trim();
+          final realAddress = (res['diaChi'] ?? '').toString().trim();
+
+          final resName = res["tenQuan"] ?? "Quán ăn";
           return {
             "id": maQuan,
             "maQuan": maQuan,
             "name": resName,
             "tenQuan": resName,
-            "address": res["diaChi"] ?? "",
+            "address": realAddress,
+            "lat": sLat,
+            "lng": sLng,
             "rate": formattedRate,
             "rating": ratingCount.toString(),
             "ratingCount": ratingCount,
@@ -146,11 +188,11 @@ class _OfferViewState extends State<OfferView> {
             "diemDanhGiaTB": rateVal,
             "soLuotDanhGia": ratingCount,
             "trangThai": res["trangThai"] ?? res["trangthai"] ?? "Đang mở",
-            "type": "Món Việt",
-            "food_type": "Đặc sản lộ trình",
-            "discount": "ƯU ĐÃI LỘ TRÌNH 10K",
-            "time": "15-20 phút",
-            "gift": "Đặt trước ghé lấy tiện đường",
+            "type": realCategory,
+            "food_type": realAddress,
+            "discount": badgeDiscount,
+            "time": realDistanceTime,
+            "gift": storeVouchers.isNotEmpty ? "Có mã giảm giá từ quán" : "Đặt trước ghé lấy tiện đường",
             "image": FoodImageHelper.getRestaurantImage(
               res["img"] ?? res["image"],
               resName,
@@ -528,26 +570,27 @@ class _OfferViewState extends State<OfferView> {
                                             ),
                                           ),
                                         ),
-                                        // Top Left Discount Badge
-                                        Positioned(
-                                          top: 12,
-                                          left: 12,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: TColor.primary,
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              discountText,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w800,
+                                        // Top Left Discount Badge (chỉ hiển thị khi quán có voucher thật)
+                                        if (discountText.isNotEmpty)
+                                          Positioned(
+                                            top: 12,
+                                            left: 12,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: TColor.primary,
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                discountText,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
                                         // Top Right Heart Button
                                         Positioned(
                                           top: 12,
@@ -566,36 +609,37 @@ class _OfferViewState extends State<OfferView> {
                                             ),
                                           ),
                                         ),
-                                        // Bottom Right Time Badge
-                                        Positioned(
-                                          bottom: 12,
-                                          right: 12,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black.withOpacity(0.75),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.access_time_rounded,
-                                                  color: Colors.white70,
-                                                  size: 12,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  timeText,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
+                                        // Bottom Right Distance & Time Badge (tính từ GPS thật)
+                                        if (timeText.isNotEmpty)
+                                          Positioned(
+                                            bottom: 12,
+                                            right: 12,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black.withOpacity(0.75),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.near_me_rounded,
+                                                    color: Colors.white70,
+                                                    size: 12,
                                                   ),
-                                                ),
-                                              ],
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    timeText,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
-                                        ),
                                       ],
                                     ),
 
@@ -654,7 +698,11 @@ class _OfferViewState extends State<OfferView> {
                                               const SizedBox(width: 4),
                                               Expanded(
                                                 child: Text(
-                                                  "$ratingsText • $cuisineText • $foodTypeText",
+                                                  [
+                                                    ratingsText,
+                                                    if (cuisineText.trim().isNotEmpty) cuisineText.trim(),
+                                                    if (foodTypeText.trim().isNotEmpty) foodTypeText.trim(),
+                                                  ].join(' • '),
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
                                                   style: TextStyle(

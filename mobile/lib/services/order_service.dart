@@ -258,7 +258,7 @@ class OrderService {
           if (reason != null && reason.isNotEmpty) 'lyDo': reason,
           if (bankInfo != null) 'bankInfo': bankInfo,
         }),
-      ).timeout(const Duration(seconds: 8));
+      ).timeout(const Duration(seconds: 25));
 
       final resJson = json.decode(response.body);
       final isOk = (response.statusCode == 200 || response.statusCode == 201);
@@ -266,6 +266,11 @@ class OrderService {
         'success': isOk,
         'message': resJson['message'] ?? (isOk ? 'Hủy đơn hàng thành công' : 'Không thể hủy đơn hàng'),
         'data': resJson['data'],
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Máy chủ phản hồi chậm (Timeout). Vui lòng tải lại danh sách đơn hàng để kiểm tra trạng thái!',
       };
     } catch (e) {
       debugPrint('[OrderService] cancelOrder exception: $e');

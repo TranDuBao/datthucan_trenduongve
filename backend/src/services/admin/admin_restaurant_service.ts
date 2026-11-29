@@ -44,7 +44,16 @@ export class AdminRestaurantService {
       }
       enriched.push({
         ...item,
-        taiKhoanLienKet: linkedUser ? { maTaiKhoan: linkedUser.maTaiKhoan, tenDangNhap: linkedUser.tenDangNhap } : null,
+        isOnline: linkedUser ? RealtimeService.getInstance().isUserOnline(linkedUser.maTaiKhoan) : false,
+        lanDangNhapCuoi: linkedUser?.lanDangNhapCuoi || null,
+        taiKhoanLienKet: linkedUser
+          ? {
+              maTaiKhoan: linkedUser.maTaiKhoan,
+              tenDangNhap: linkedUser.tenDangNhap,
+              isOnline: RealtimeService.getInstance().isUserOnline(linkedUser.maTaiKhoan),
+              lanDangNhapCuoi: linkedUser.lanDangNhapCuoi || null,
+            }
+          : null,
       });
     }
 
