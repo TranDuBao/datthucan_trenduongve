@@ -14,6 +14,7 @@ import '../widgets/food_stopover_sheet.dart';
 import '../widgets/active_stopover_order_card.dart';
 import '../widgets/distant_stores_sheet.dart';
 import '../widgets/guest_login_dialog.dart';
+import '../widgets/user_location_marker.dart';
 import '../view/reservation/reservation_booking_view.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -183,6 +184,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () => provider.clearAll(),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.close_rounded, size: 15, color: Color(0xFF475569)),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Tắt',
+                                  style: TextStyle(
+                                    color: Color(0xFF475569),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -725,7 +753,6 @@ class _OptimizedMapWidget extends StatelessWidget {
 
   List<Marker> _buildMarkers(
     BuildContext context,
-    LatLng currentPosition,
     PlaceModel? originPlace,
     PlaceModel? destinationPlace, [
     List<dynamic> routeRestaurants = const [],
@@ -734,44 +761,6 @@ class _OptimizedMapWidget extends StatelessWidget {
     LatLng? activeStopoverLatLng,
   ]) {
     final markers = <Marker>[];
-
-    // Current position marker
-    markers.add(
-      Marker(
-        point: currentPosition,
-        width: 36,
-        height: 36,
-        child: Center(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFC6011).withValues(alpha: 0.25),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              Container(
-                width: 14,
-                height: 14,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFC6011),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0xFFFC6011),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
 
     // Pickup marker (Green dot)
     if (originPlace != null) {
@@ -1182,7 +1171,6 @@ class _OptimizedMapWidget extends StatelessWidget {
           },
         ),
         Selector<MapProvider, ({
-          LatLng position,
           PlaceModel? origin,
           PlaceModel? destination,
           List<dynamic> routeRestaurants,
@@ -1191,7 +1179,6 @@ class _OptimizedMapWidget extends StatelessWidget {
           LatLng? activeStopoverLatLng,
         })>(
           selector: (_, p) => (
-            position: p.currentPosition,
             origin: p.originPlace,
             destination: p.destinationPlace,
             routeRestaurants: p.routeRestaurants,
@@ -1210,7 +1197,6 @@ class _OptimizedMapWidget extends StatelessWidget {
             return MarkerLayer(
               markers: _buildMarkers(
                 context,
-                data.position,
                 data.origin,
                 data.destination,
                 storesToRender,
@@ -1218,6 +1204,32 @@ class _OptimizedMapWidget extends StatelessWidget {
                 data.activeStopoverOrder,
                 data.activeStopoverLatLng,
               ),
+            );
+          },
+        ),
+        // Isolated 60fps User Location Marker (Mẫu 3: Pulse Dot + Heading Arrow)
+        Builder(
+          builder: (context) {
+            final mapProv = context.read<MapProvider>();
+            return ValueListenableBuilder<LatLng>(
+              valueListenable: mapProv.livePositionNotifier,
+              builder: (_, userPos, __) {
+                return ValueListenableBuilder<double>(
+                  valueListenable: mapProv.liveHeadingNotifier,
+                  builder: (_, heading, __) {
+                    return MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: userPos,
+                          width: 58,
+                          height: 58,
+                          child: UserLocationMarker(headingDegrees: heading),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             );
           },
         ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -31,6 +32,13 @@ class MapProvider extends ChangeNotifier {
   ValueNotifier<List<LatLng>> get remainingLeg2 => _navService.remainingLeg2;
   bool get isNavigating => _navService.isNavigating;
 
+  final ValueNotifier<LatLng> livePositionNotifier = ValueNotifier<LatLng>(
+    const LatLng(ApiConfig.defaultLat, ApiConfig.defaultLng),
+  );
+  final ValueNotifier<double> liveHeadingNotifier = ValueNotifier<double>(0.0);
+  StreamSubscription<Position>? _passiveGpsSubscription;
+  LatLng? _prevPassivePos;
+
   MapProvider() {
     _navService.onArrivedAtStore = () {
       _onArrivedAtStore();
@@ -44,9 +52,53 @@ class MapProvider extends ChangeNotifier {
           pos.latitude >= 8.0 && pos.latitude <= 24.0 &&
           pos.longitude >= 102.0 && pos.longitude <= 112.0) {
         _currentPosition = pos;
-        notifyListeners();
+        livePositionNotifier.value = pos;
       }
     });
+    _navService.currentHeading.addListener(() {
+      liveHeadingNotifier.value = _navService.currentHeading.value;
+    });
+  }
+
+  void startPassiveLocationTracking() {
+    if (_passiveGpsSubscription != null) return;
+    try {
+      const settings = LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 2,
+      );
+      _passiveGpsSubscription = Geolocator.getPositionStream(
+        locationSettings: settings,
+      ).listen((Position pos) {
+        if (pos.accuracy > 50.0) return;
+        if (pos.latitude < 8.0 || pos.latitude > 24.0 ||
+            pos.longitude < 102.0 || pos.longitude > 112.0) {
+          return;
+        }
+        final latLng = LatLng(pos.latitude, pos.longitude);
+        if (!_navService.isNavigating) {
+          if (pos.heading >= 0 && pos.speed >= 0.4) {
+            liveHeadingNotifier.value = pos.heading % 360.0;
+          } else if (_prevPassivePos != null) {
+            final moved = const Distance().as(LengthUnit.Meter, _prevPassivePos!, latLng);
+            if (moved >= 1.5) {
+              const deg2rad = math.pi / 180.0;
+              const rad2deg = 180.0 / math.pi;
+              final lat1 = _prevPassivePos!.latitude * deg2rad;
+              final lat2 = latLng.latitude * deg2rad;
+              final dLon = (latLng.longitude - _prevPassivePos!.longitude) * deg2rad;
+              final y = math.sin(dLon) * math.cos(lat2);
+              final x = math.cos(lat1) * math.sin(lat2) -
+                  math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
+              liveHeadingNotifier.value = (math.atan2(y, x) * rad2deg + 360.0) % 360.0;
+            }
+          }
+          _currentPosition = latLng;
+          livePositionNotifier.value = latLng;
+        }
+        _prevPassivePos = latLng;
+      }, onError: (_) {});
+    } catch (_) {}
   }
 
   void _onArrivedAtStore() {
@@ -691,7 +743,9 @@ class MapProvider extends ChangeNotifier {
     }
 
     _currentPosition = detectedPosition;
+    livePositionNotifier.value = detectedPosition;
     _moveCamera(_currentPosition, zoom: 16);
+    startPassiveLocationTracking();
 
     final place = await _placesService.reverseGeocode(_currentPosition);
     final isDefault = (_currentPosition.latitude == ApiConfig.defaultLat && _currentPosition.longitude == ApiConfig.defaultLng);
@@ -1185,9 +1239,11 @@ class MapProvider extends ChangeNotifier {
 
       if (inVietnam) {
         _currentPosition = gpsLatLng;
+        livePositionNotifier.value = gpsLatLng;
         _moveCamera(_currentPosition, zoom: 16);
         notifyListeners();
       }
+      startPassiveLocationTracking();
     } catch (_) {
       // Vẫn đảm bảo người dùng đã ở đúng vị trí hợp lệ tức thì
     }
@@ -1195,7 +1251,10 @@ class MapProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _passiveGpsSubscription?.cancel();
     _navService.dispose();
+    livePositionNotifier.dispose();
+    liveHeadingNotifier.dispose();
     _debounceTimer?.cancel();
     _foodSearchDebounce?.cancel();
     _errorDismissTimer?.cancel();

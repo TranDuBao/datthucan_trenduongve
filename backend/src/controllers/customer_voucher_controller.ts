@@ -16,7 +16,7 @@ export class CustomerVoucherController {
     }
   };
 
-  validateVoucher = async (req: Request, res: Response) => {
+  validateVoucher = async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { maCode, maQuan, orderTotal } = req.body;
       if (!maCode) {
@@ -27,7 +27,8 @@ export class CustomerVoucherController {
       }
 
       const total = Number(orderTotal || 0);
-      const result = await this.voucherService.validateCustomerVoucher(maCode, Number(maQuan), total);
+      const userSub = req.user?.sub ? Number(req.user.sub) : undefined;
+      const result = await this.voucherService.validateCustomerVoucher(maCode, Number(maQuan), total, userSub);
       return res.status(200).json({ statusCode: 200, status: '1', data: result });
     } catch (error: any) {
       return res.status(400).json({ statusCode: 400, message: error.message });

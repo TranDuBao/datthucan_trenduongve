@@ -438,7 +438,6 @@ export class VoucherService {
     if (computedStatus === 'TAM_TAT') throw new Error('Voucher đang bị tạm dừng');
     if (computedStatus === 'SAP_DIEN_RA') throw new Error('Chương trình voucher chưa đến thời gian bắt đầu');
     if (computedStatus === 'HET_HAN') throw new Error('Voucher đã hết hạn sử dụng');
-    if (computedStatus === 'HET_LUOT') throw new Error('Voucher đã hết lượt sử dụng');
 
     const minOrder = Number(v.dieuKienDonToiThieu || 0);
     if (minOrder > 0 && orderTotal < minOrder) {
@@ -447,9 +446,7 @@ export class VoucherService {
 
     const maxLimit = Number(v.soLuongToiDa || 0);
     const currentUsed = Number(v.soLuongDaSuDung || 0);
-    if (maxLimit > 0 && currentUsed >= maxLimit) {
-      throw new Error('Rất tiếc, voucher vừa hết lượt sử dụng cuối cùng');
-    }
+    let alreadyReservedInWallet = false;
 
     // Kiểm tra và cập nhật trạng thái đã dùng trong ví của khách hàng
     if (maKhachHang && Number(maKhachHang) > 0) {
@@ -463,9 +460,14 @@ export class VoucherService {
         if (customerVoucher.daSuDung) {
           throw new Error('Bạn đã sử dụng mã voucher này rồi');
         }
+        // Khách đã lưu voucher vào ví trước đó -> suất đã được trừ lúc lưu, không trừ trùng thêm
+        alreadyReservedInWallet = true;
         customerVoucher.daSuDung = true;
         await manager.save(customerVoucher);
       } else {
+        if (maxLimit > 0 && currentUsed >= maxLimit) {
+          throw new Error('Rất tiếc, voucher đã hết lượt sử dụng');
+        }
         customerVoucher = manager.create(KhachHangVoucherModel, {
           maKhachHang: validKhId,
           maVoucher: v.maVoucher,
@@ -473,10 +475,14 @@ export class VoucherService {
         });
         await manager.save(customerVoucher);
       }
+    } else if (maxLimit > 0 && currentUsed >= maxLimit) {
+      throw new Error('Rất tiếc, voucher đã hết lượt sử dụng');
     }
 
-    v.soLuongDaSuDung = currentUsed + 1;
-    await manager.save(v);
+    if (!alreadyReservedInWallet) {
+      v.soLuongDaSuDung = currentUsed + 1;
+      await manager.save(v);
+    }
 
     let discountAmount = 0;
     if (v.loaiGiam === 'PERCENT') {
@@ -549,7 +555,7 @@ export class VoucherService {
   /**
    * Thẩm định và tính toán số tiền giảm của Voucher trước khi đặt hàng
    */
-  async validateCustomerVoucher(maCode: string, maQuan: number, orderTotal: number) {
+  async validateCustomerVoucher(maCode: string, maQuan: number, orderTotal: number, userSub?: number) {
     const rawCode = (maCode || '').trim().toUpperCase();
     if (!rawCode) throw new Error('Vui lòng nhập mã voucher');
     if (rawCode.includes('FREESHIP')) throw new Error('Mã voucher này không còn hiệu lực');
@@ -565,7 +571,24 @@ export class VoucherService {
     if (computedStatus === 'TAM_TAT') throw new Error('Voucher đang bị tạm dừng');
     if (computedStatus === 'SAP_DIEN_RA') throw new Error('Chương trình voucher chưa đến thời gian bắt đầu');
     if (computedStatus === 'HET_HAN') throw new Error('Voucher đã hết hạn sử dụng');
-    if (computedStatus === 'HET_LUOT') throw new Error('Voucher đã hết lượt sử dụng');
+
+    let hasUnusedInWallet = false;
+    if (userSub && Number(userSub) > 0) {
+      const kh = await this.khachHangRepo.findOne({ where: { maTaiKhoan: Number(userSub) } });
+      if (kh) {
+        const cv = await this.khachHangVoucherRepo.findOne({
+          where: { maKhachHang: kh.maKhachHang, maVoucher: v.maVoucher },
+        });
+        if (cv) {
+          if (cv.daSuDung) throw new Error('Bạn đã sử dụng mã voucher này rồi');
+          hasUnusedInWallet = true;
+        }
+      }
+    }
+
+    if (computedStatus === 'HET_LUOT' && !hasUnusedInWallet) {
+      throw new Error('Voucher đã hết lượt sử dụng');
+    }
 
     const minOrder = Number(v.dieuKienDonToiThieu || 0);
     if (minOrder > 0 && orderTotal < minOrder) {
@@ -597,49 +620,71 @@ export class VoucherService {
   }
 
   /**
-   * Khách hàng thu thập (lưu) voucher vào ví
+   * Khách hàng thu thập (lưu) voucher vào ví:
+   * - Kiểm tra hạn sử dụng, trạng thái và số lượt còn lại.
+   * - Khi lưu vào ví cá nhân sẽ trừ ngay 1 lượt của voucher (tăng soLuongDaLuu & soLuongDaSuDung),
+   *   bất kể sau này khách có sử dụng hay không.
    */
   async collectVoucher(userSub: number, maVoucher: number) {
-    const v = await this.voucherRepo.findOne({ where: { maVoucher } });
-    if (!v) throw new Error('Voucher không tồn tại');
-
-    // Strictly resolve maKhachHang from user's account ID (maTaiKhoan)
-    let kh = await this.khachHangRepo.findOne({ where: { maTaiKhoan: userSub } });
-    if (!kh) {
-      const newKh = this.khachHangRepo.create({
-        maTaiKhoan: userSub,
-        hoTen: 'Khách Hàng',
+    const result = await AppDataSource.transaction(async (manager) => {
+      const v = await manager.findOne(VoucherModel, {
+        where: { maVoucher },
+        lock: { mode: 'pessimistic_write' },
       });
-      kh = await this.khachHangRepo.save(newKh);
-    }
-    const maKhachHang = kh.maKhachHang;
+      if (!v) throw new Error('Voucher không tồn tại');
 
-    const existing = await this.khachHangVoucherRepo.findOne({
-      where: { maKhachHang, maVoucher },
+      // Strictly resolve maKhachHang from user's account ID (maTaiKhoan)
+      let kh = await manager.findOne(KhachHangModel, { where: { maTaiKhoan: userSub } });
+      if (!kh) {
+        const newKh = manager.create(KhachHangModel, {
+          maTaiKhoan: userSub,
+          hoTen: 'Khách Hàng',
+        });
+        kh = await manager.save(newKh);
+      }
+      const maKhachHang = kh.maKhachHang;
+
+      const existing = await manager.findOne(KhachHangVoucherModel, {
+        where: { maKhachHang, maVoucher },
+      });
+      if (existing) {
+        return { collected: true, maQuan: v.maQuan, alreadySaved: true, message: 'Bạn đã lưu mã này vào ví voucher rồi!' };
+      }
+
+      const computedStatus = this.computeVoucherStatus(v);
+      if (computedStatus === 'TAM_TAT') throw new Error('Voucher đang tạm ngưng áp dụng');
+      if (computedStatus === 'SAP_DIEN_RA') throw new Error('Voucher chưa đến thời gian áp dụng');
+      if (computedStatus === 'HET_HAN') throw new Error('Voucher đã hết hạn sử dụng');
+      if (computedStatus === 'HET_LUOT') throw new Error('Voucher đã hết lượt sử dụng');
+
+      const maxLimit = Number(v.soLuongToiDa || 0);
+      const currentUsed = Number(v.soLuongDaSuDung || 0);
+      if (maxLimit > 0 && currentUsed >= maxLimit) {
+        throw new Error('Voucher đã hết lượt sử dụng');
+      }
+
+      const newSave = manager.create(KhachHangVoucherModel, {
+        maKhachHang,
+        maVoucher,
+        daSuDung: false,
+      });
+      await manager.save(newSave);
+
+      v.soLuongDaLuu = Number(v.soLuongDaLuu || 0) + 1;
+      v.soLuongDaSuDung = currentUsed + 1;
+      await manager.save(v);
+
+      return { collected: true, maQuan: v.maQuan, alreadySaved: false, message: 'Lưu voucher vào ví thành công!' };
     });
 
-    if (existing) {
-      return { collected: true, message: 'Bạn đã lưu mã này vào ví voucher rồi!' };
-    }
-
-    const newSave = this.khachHangVoucherRepo.create({
-      maKhachHang,
-      maVoucher,
-      daSuDung: false,
-    });
-
-    await this.khachHangVoucherRepo.save(newSave);
-
-    // Tăng số lượng đã lưu của Voucher
-    await this.voucherRepo.increment({ maVoucher }, 'soLuongDaLuu', 1);
-    if (v.maQuan) {
-      RealtimeService.getInstance().emitVoucherUpdated(v.maQuan, {
+    if (!result.alreadySaved && result.maQuan) {
+      RealtimeService.getInstance().emitVoucherUpdated(result.maQuan, {
         maVoucher,
         action: 'COLLECTED',
       });
     }
 
-    return { collected: true, message: 'Lưu voucher vào ví thành công!' };
+    return { collected: result.collected, message: result.message };
   }
 
   /**
@@ -677,20 +722,22 @@ export class VoucherService {
       }
     }
 
-    return vouchers.map((v) => {
-      const store = v.maQuan ? storeMap.get(Number(v.maQuan)) : null;
-      return {
-        ...v,
-        giamGia: Number(v.giamGia),
-        giaTriGiamToiDa: v.giaTriGiamToiDa ? Number(v.giaTriGiamToiDa) : null,
-        dieuKienDonToiThieu: Number(v.dieuKienDonToiThieu || 0),
-        computedStatus: this.computeVoucherStatus(v),
-        isCollected: true,
-        daLuu: true,
-        tenQuan: store?.tenQuan || null,
-        diaChiQuan: store?.diaChi || null,
-        anhQuan: store?.img || null,
-      };
-    });
+    return vouchers
+      .map((v) => {
+        const store = v.maQuan ? storeMap.get(Number(v.maQuan)) : null;
+        return {
+          ...v,
+          giamGia: Number(v.giamGia),
+          giaTriGiamToiDa: v.giaTriGiamToiDa ? Number(v.giaTriGiamToiDa) : null,
+          dieuKienDonToiThieu: Number(v.dieuKienDonToiThieu || 0),
+          computedStatus: this.computeVoucherStatus(v),
+          isCollected: true,
+          daLuu: true,
+          tenQuan: store?.tenQuan || null,
+          diaChiQuan: store?.diaChi || null,
+          anhQuan: store?.img || null,
+        };
+      })
+      .filter((v) => v.computedStatus !== 'HET_HAN' && v.computedStatus !== 'TAM_TAT');
   }
 }

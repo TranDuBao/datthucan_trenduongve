@@ -120,3 +120,4 @@ class RestaurantSliverAppBar extends StatelessWidget {
     );
   }
 }
+

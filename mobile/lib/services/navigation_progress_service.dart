@@ -31,6 +31,8 @@ class NavigationProgressService {
   final ValueNotifier<List<LatLng>> remainingLeg1 = ValueNotifier<List<LatLng>>([]);
   final ValueNotifier<List<LatLng>> remainingLeg2 = ValueNotifier<List<LatLng>>([]);
   final ValueNotifier<LatLng?> currentUserPosition = ValueNotifier<LatLng?>(null);
+  final ValueNotifier<double> currentHeading = ValueNotifier<double>(0.0);
+  LatLng? _prevRawPosition;
 
   // Callbacks thông báo sự kiện
   VoidCallback? onArrivedAtStore;
@@ -81,8 +83,8 @@ class NavigationProgressService {
   void _startLocationStream() {
     try {
       const locationSettings = LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 3, // Chỉ kích hoạt khi di chuyển tối thiểu 3m
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 1, // Cập nhật ngay khi di chuyển >= 1m để icon mượt mà không bị trễ
       );
 
       _positionSubscription = Geolocator.getPositionStream(
@@ -100,6 +102,18 @@ class NavigationProgressService {
     }
   }
 
+  double _computeBearingDegrees(LatLng from, LatLng to) {
+    const deg2rad = math.pi / 180.0;
+    const rad2deg = 180.0 / math.pi;
+    final lat1 = from.latitude * deg2rad;
+    final lat2 = to.latitude * deg2rad;
+    final dLon = (to.longitude - from.longitude) * deg2rad;
+    final y = math.sin(dLon) * math.cos(lat2);
+    final x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
+    final brng = math.atan2(y, x) * rad2deg;
+    return (brng + 360.0) % 360.0;
+  }
+
   void _onNewPosition(Position position) {
     if (!_isNavigating) return;
 
@@ -113,13 +127,26 @@ class NavigationProgressService {
     }
 
     final userLatLng = LatLng(position.latitude, position.longitude);
+
+    // Cập nhật góc hướng đi tức thì (ưu tiên GPS heading khi đang di chuyển, fallback tính bearing giữa 2 điểm)
+    if (position.heading >= 0 && position.speed >= 0.4) {
+      currentHeading.value = position.heading % 360.0;
+    } else if (_prevRawPosition != null) {
+      final movedMeters = const Distance().as(LengthUnit.Meter, _prevRawPosition!, userLatLng);
+      if (movedMeters >= 1.5) {
+        currentHeading.value = _computeBearingDegrees(_prevRawPosition!, userLatLng);
+      }
+    }
+    _prevRawPosition = userLatLng;
+
+    // Cập nhật vị trí marker ngay lập tức (không chờ throttle)
     currentUserPosition.value = userLatLng;
 
-    // 2. Throttling: Giới hạn tần suất xử lý tối đa 1 lần / giây
+    // 3. Throttling phần cắt polyline ở mức 600ms để không gây giật bản đồ
     final now = DateTime.now();
-    if (now.difference(_lastUpdateTime).inMilliseconds < 1000) {
+    if (now.difference(_lastUpdateTime).inMilliseconds < 600) {
       _throttleTimer?.cancel();
-      _throttleTimer = Timer(const Duration(milliseconds: 1000), () {
+      _throttleTimer = Timer(const Duration(milliseconds: 600), () {
         if (_isNavigating) {
           _processLocationUpdate(userLatLng, accuracy: position.accuracy);
         }
