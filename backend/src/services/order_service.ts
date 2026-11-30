@@ -701,7 +701,7 @@ export class OrderService {
       } else if (normalized === 'DA_HUY') {
         if (Number(saved.diemSuDung ?? 0) > 0 && saved.maKhachHang) {
           MemberPointsService.getInstance()
-            .refundPointsForOrder(saved.maKhachHang, Number(saved.diemSuDung))
+            .refundPointsForOrder(saved.maKhachHang, Number(saved.diemSuDung), saved.maDonHang)
             .catch((e: any) => console.error('[OrderService] refundPoints error:', e?.message));
         }
 
@@ -818,6 +818,14 @@ export class OrderService {
           v.soLuongDaSuDung = Number(v.soLuongDaSuDung) - 1;
           await voucherRepo.save(v);
         }
+      }
+
+      if (Number(order.diemSuDung ?? 0) > 0 && order.maKhachHang) {
+        await MemberPointsService.getInstance().refundPointsForOrder(
+          order.maKhachHang,
+          Number(order.diemSuDung),
+          order.maDonHang
+        );
       }
     } catch (rollbackErr) {
       console.error('[OrderService] Error during inventory/voucher rollback:', rollbackErr);

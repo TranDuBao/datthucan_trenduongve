@@ -398,6 +398,12 @@ export class PaymentController {
             order.trangThai = 'DA_HUY';
             order.lyDoHuy = 'Thanh toán trực tuyến thất bại';
             await manager.save(order);
+            if (Number(order.diemSuDung ?? 0) > 0 && order.maKhachHang) {
+              const { MemberPointsService } = await import('../services/member_points_service');
+              MemberPointsService.getInstance()
+                .refundPointsForOrder(order.maKhachHang, Number(order.diemSuDung), order.maDonHang)
+                .catch((e: any) => console.error('[PaymentController] refundPoints error:', e?.message));
+            }
           }
         }
 

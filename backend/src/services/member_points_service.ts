@@ -230,15 +230,35 @@ export class MemberPointsService {
     };
   }
 
-  /** Hoàn lại điểm khả dụng khi đơn hàng có sử dụng điểm bị hủy */
-  async refundPointsForOrder(maKhachHang: number, diemSuDung: number): Promise<void> {
+  /** Hoàn lại điểm khả dụng khi đơn hàng có sử dụng điểm bị hủy (idempotent theo maDonHang) */
+  async refundPointsForOrder(maKhachHang: number, diemSuDung: number, maDonHang?: number): Promise<void> {
     if (!maKhachHang || diemSuDung <= 0) return;
+
+    if (maDonHang) {
+      const alreadyRefunded = await this.emailLogRepo.findOne({
+        where: { maDonHang, loaiMail: 'POINTS_REFUNDED' },
+      });
+      if (alreadyRefunded) return;
+    }
+
     await AppDataSource.query(
       `UPDATE khachhang_diem
        SET diemkhadung = diemkhadung + $1, ngaycapnhat = NOW()
        WHERE makhachhang = $2`,
       [diemSuDung, maKhachHang]
     );
+
+    if (maDonHang) {
+      await this.emailLogRepo.save(
+        this.emailLogRepo.create({
+          maDonHang,
+          maKhachHang,
+          email: 'POINTS',
+          loaiMail: 'POINTS_REFUNDED',
+          trangThai: 'SUCCESS',
+        })
+      );
+    }
   }
 
   // ── Core: Award points & send thank-you email on order completion ─────────
