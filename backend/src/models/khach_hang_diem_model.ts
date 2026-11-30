@@ -19,6 +19,9 @@ export class KhachHangDiemModel {
   @Column({ name: 'tongdiem', type: 'integer', default: 0 })
   tongDiem: number;
 
+  @Column({ name: 'diemkhadung', type: 'integer', default: 0 })
+  diemKhaDung: number;
+
   @Column({ name: 'hangthanhvien', length: 20, default: 'DONG' })
   hangThanhVien: MemberTier;
 

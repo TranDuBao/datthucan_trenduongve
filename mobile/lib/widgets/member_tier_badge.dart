@@ -232,6 +232,37 @@ class MemberTierProgressCard extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: style.bg.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  isVi ? 'Điểm đổi thưởng khả dụng' : 'Spendable points',
+                  style: TextStyle(
+                    color: style.text,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  isVi
+                      ? '${data.diemKhaDung} điểm (≈ ${data.quyDoiVnd}đ)'
+                      : '${data.diemKhaDung} pts (≈ ${data.quyDoiVnd}đ)',
+                  style: TextStyle(
+                    color: style.text,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

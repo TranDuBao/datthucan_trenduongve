@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/map_provider.dart';
 import '../../services/order_service.dart';
+import '../../services/member_points_service.dart';
 import '../../widgets/custom_toast.dart';
 import '../../widgets/vietqr_payment_modal.dart';
 import '../../widgets/payment_success_modal.dart';
@@ -33,7 +34,31 @@ class _CheckoutViewState extends State<CheckoutView> {
   int selectMethod = 0;
   bool isSubmitting = false;
   bool _orderCompleted = false;
+  bool _useMemberPoints = false;
+  MemberPointsInfo? _memberPoints;
   final TextEditingController _orderNoteController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMemberPoints();
+  }
+
+  Future<void> _loadMemberPoints() async {
+    final info = await MemberPointsService.fetchMyPoints();
+    if (!mounted) return;
+    setState(() => _memberPoints = info);
+  }
+
+  int _calcPointsDiscount(double amountAfterVoucher) {
+    if (!_useMemberPoints || _memberPoints == null || _memberPoints!.diemKhaDung <= 0 || amountAfterVoucher <= 0) {
+      return 0;
+    }
+    final maxDiscount = (amountAfterVoucher * 0.5).floor();
+    final maxPts = maxDiscount ~/ 10;
+    final usedPts = _memberPoints!.diemKhaDung < maxPts ? _memberPoints!.diemKhaDung : maxPts;
+    return usedPts * 10;
+  }
 
   @override
   void dispose() {
@@ -436,6 +461,69 @@ class _CheckoutViewState extends State<CheckoutView> {
                       ),
                       const SizedBox(height: 8),
                     ],
+                    if (_memberPoints != null && _memberPoints!.diemKhaDung > 0) ...[
+                      Builder(builder: (context) {
+                        final isVi = Localizations.localeOf(context).languageCode == 'vi';
+                        final estDiscount = _calcPointsDiscount(cart.total);
+                        return Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isVi
+                                            ? 'Dùng điểm thành viên (${_memberPoints!.diemKhaDung} điểm)'
+                                            : 'Redeem member points (${_memberPoints!.diemKhaDung} pts)',
+                                        style: TextStyle(
+                                          color: TColor.primaryTextOf(context),
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        isVi
+                                            ? '100 điểm = 1.000đ (tối đa 50% đơn)'
+                                            : '100 pts = 1,000đ (up to 50% off)',
+                                        style: TextStyle(
+                                          color: TColor.secondaryTextOf(context),
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Switch.adaptive(
+                                  value: _useMemberPoints,
+                                  activeTrackColor: TColor.primary,
+                                  onChanged: (val) => setState(() => _useMemberPoints = val),
+                                ),
+                              ],
+                            ),
+                            if (_useMemberPoints && estDiscount > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      isVi ? 'Giảm từ điểm thành viên' : 'Points discount',
+                                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.w700),
+                                    ),
+                                    Text(
+                                      '-${_fmt(estDiscount)}đ',
+                                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.w800),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        );
+                      }),
+                    ],
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -450,7 +538,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(context.l10n.checkoutTotalPayment, style: TextStyle(color: TColor.primaryTextOf(context), fontSize: 15, fontWeight: FontWeight.w800)),
-                        Text("${_fmt(cart.total.toInt())}đ",
+                        Text("${_fmt((cart.total - _calcPointsDiscount(cart.total)).clamp(0, double.infinity).toInt())}đ",
                             style: TextStyle(color: TColor.primary, fontSize: 20, fontWeight: FontWeight.w800)),
                       ],
                     ),
@@ -513,7 +601,9 @@ class _CheckoutViewState extends State<CheckoutView> {
       // Voucher chỉ áp dụng cho quán đầu tiên
       final isFirst = entry.key == 0;
       final discount = isFirst ? cart.discountAmount : 0.0;
-      final finalTotal = (resSubTotal - discount).clamp(0.0, double.infinity);
+      final afterVoucher = (resSubTotal - discount).clamp(0.0, double.infinity);
+      final ptsDiscount = isFirst ? _calcPointsDiscount(afterVoucher).toDouble() : 0.0;
+      final finalTotal = (afterVoucher - ptsDiscount).clamp(0.0, double.infinity);
 
       final orderNote = _orderNoteController.text.trim();
 
@@ -526,6 +616,7 @@ class _CheckoutViewState extends State<CheckoutView> {
         voucherCode: isFirst ? cart.appliedVoucherCode : null,
         voucherId: isFirst ? cart.appliedVoucherId : null,
         note: orderNote.isNotEmpty ? orderNote : null,
+        usePoints: isFirst ? _useMemberPoints : false,
       );
     }).toList();
 

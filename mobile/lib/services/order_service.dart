@@ -153,6 +153,7 @@ class OrderService {
     String? voucherCode,
     int? voucherId,
     String? note,
+    bool usePoints = false,
   }) async {
     try {
       final token = Globs.udValueString(KKey.authToken);
@@ -166,6 +167,7 @@ class OrderService {
         if (voucherCode != null && voucherCode.isNotEmpty) 'maCodeVoucher': voucherCode,
         if (voucherId != null) 'maVoucher': voucherId,
         if (note != null && note.trim().isNotEmpty) 'ghiChu': note.trim(),
+        if (usePoints) 'suDungDiem': true,
       });
 
       final response = await http.post(

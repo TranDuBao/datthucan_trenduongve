@@ -438,7 +438,7 @@ export const AdminEmailMember: React.FC = () => {
                   borderRadius: '999px',
                 }}
               >
-                Quy đổi: 1.000đ = 1 điểm
+                Tích: 1.000đ = 1 điểm • Đổi: 100 điểm = 1.000đ (tối đa 50% đơn)
               </span>
             </div>
 
@@ -794,7 +794,8 @@ export const AdminEmailMember: React.FC = () => {
                   <th style={{ width: '70px', textAlign: 'center' }}>STT</th>
                   <th>Khách Hàng</th>
                   <th>Email</th>
-                  <th style={{ textAlign: 'right' }}>Tổng Điểm</th>
+                  <th style={{ textAlign: 'right' }}>Điểm Xét Hạng</th>
+                  <th style={{ textAlign: 'right' }}>Điểm Khả Dụng</th>
                   <th style={{ textAlign: 'center' }}>Hạng Thành Viên</th>
                 </tr>
               </thead>
@@ -834,6 +835,9 @@ export const AdminEmailMember: React.FC = () => {
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 800, color: '#fc6011' }}>
                         {Number(c.tongDiem || 0).toLocaleString('vi-VN')} điểm
+                      </td>
+                      <td style={{ textAlign: 'right', fontWeight: 700, color: '#16a34a' }}>
+                        {Number(c.diemKhaDung ?? 0).toLocaleString('vi-VN')} điểm
                       </td>
                       <td style={{ textAlign: 'center' }}>{renderTierBadge(c.hangThanhVien)}</td>
                     </tr>

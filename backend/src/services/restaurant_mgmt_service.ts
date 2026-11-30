@@ -491,6 +491,11 @@ export class RestaurantMgmtService {
           maQuan: saved.maQuan,
         }).catch((e: any) => console.error('[RestaurantMgmt] memberPoints error:', e?.message));
       } else if (normalizedStatus === 'DA_HUY' && saved.maKhachHang) {
+        if (Number(saved.diemSuDung ?? 0) > 0) {
+          MemberPointsService.getInstance()
+            .refundPointsForOrder(saved.maKhachHang, Number(saved.diemSuDung))
+            .catch((e: any) => console.error('[RestaurantMgmt] refundPoints error:', e?.message));
+        }
         await NotificationService.getInstance().sendNotification({
           recipientId: saved.maKhachHang,
           recipientRole: 'user',

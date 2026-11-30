@@ -20,6 +20,12 @@ export class DonHangModel {
   @Column({ name: 'tongtien', type: 'decimal', precision: 12, scale: 2 })
   tongTien: number;
 
+  @Column({ name: 'diemsudung', type: 'integer', default: 0 })
+  diemSuDung: number;
+
+  @Column({ name: 'tiengiamtudiem', type: 'decimal', precision: 12, scale: 2, default: 0 })
+  tienGiamTuDiem: number;
+
   @CreateDateColumn({ name: 'thoigiandat' })
   thoiGianDat: Date;
 

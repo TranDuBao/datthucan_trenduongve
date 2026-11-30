@@ -47,6 +47,7 @@ export interface CreatePreOrderDto {
   maCodeVoucher?: string;
   maKhachHang?: number;
   ghiChu?: string;
+  suDungDiem?: boolean;
 }
 
 export class OrderService {
@@ -167,6 +168,19 @@ export class OrderService {
         }
       }
 
+      let diemSuDung = 0;
+      let tienGiamTuDiem = 0;
+      if (dto.suDungDiem && finalTotal > 0) {
+        const ptsRes = await MemberPointsService.getInstance().reservePointsForOrder(
+          manager,
+          validKhachHangId,
+          finalTotal
+        );
+        diemSuDung = ptsRes.diemSuDung;
+        tienGiamTuDiem = ptsRes.tienGiamTuDiem;
+        finalTotal = Math.max(finalTotal - tienGiamTuDiem, 0);
+      }
+
       const method = (dto.phuongThucThanhToan || 'PAYOS').toUpperCase();
       const isOnlineMethod = method === 'PAYOS' || method === 'VIETQR' || method === 'MOMO' || method === 'VNPAY';
       const initialStatus = isOnlineMethod ? OrderStatus.UNPAID : OrderStatus.PENDING;
@@ -177,6 +191,8 @@ export class OrderService {
         maVoucher: appliedVoucherId,
         trangThai: initialStatus,
         tongTien: finalTotal,
+        diemSuDung,
+        tienGiamTuDiem,
         thoiGianHenNhan: pickupDate,
         loaiDonHang: 'PRE_ORDER',
         phuongThucThanhToan: dto.phuongThucThanhToan || 'PAYOS',
@@ -683,6 +699,12 @@ export class OrderService {
           maQuan: saved.maQuan,
         }).catch((e: any) => console.error('[OrderService] memberPoints error:', e?.message));
       } else if (normalized === 'DA_HUY') {
+        if (Number(saved.diemSuDung ?? 0) > 0 && saved.maKhachHang) {
+          MemberPointsService.getInstance()
+            .refundPointsForOrder(saved.maKhachHang, Number(saved.diemSuDung))
+            .catch((e: any) => console.error('[OrderService] refundPoints error:', e?.message));
+        }
+
         const payment = await this.thanhToanRepo.findOne({
           where: { maDonHang: saved.maDonHang, trangThai: In(['DA_THANH_TOAN', 'THANH_TOAN_THANH_CONG', 'PAID']) },
         });

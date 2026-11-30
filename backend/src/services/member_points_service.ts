@@ -1,3 +1,4 @@
+import { EntityManager } from 'typeorm';
 import { AppDataSource } from '../config/database';
 import { KhachHangDiemModel, MemberTier } from '../models/khach_hang_diem_model';
 import { EmailLogModel } from '../models/email_log_model';
@@ -8,7 +9,11 @@ import { KhachHangModel } from '../models/khach_hang_model';
 import { CuaHangModel } from '../models/cua_hang_model';
 import { MonAnModel } from '../models/mon_an_model';
 import { EmailService } from './email_service';
+import { NotificationService } from './notification_service';
 import { FormatUtils } from '../utils/format_utils';
+
+export const POINTS_TO_VND_RATE = 10; // 1 điểm = 10đ (100 điểm = 1.000đ)
+export const MAX_POINTS_DISCOUNT_RATIO = 0.5; // Giảm tối đa 50% giá trị đơn hàng
 
 // ── Tier thresholds (tổng điểm tích lũy) ──────────────────────────────────
 export const TIER_THRESHOLDS: Record<MemberTier, number> = {
@@ -149,7 +154,7 @@ export class MemberPointsService {
   async getOrCreateDiem(maKhachHang: number): Promise<KhachHangDiemModel> {
     let diem = await this.diemRepo.findOne({ where: { maKhachHang } });
     if (!diem) {
-      diem = this.diemRepo.create({ maKhachHang, tongDiem: 0, hangThanhVien: 'DONG' });
+      diem = this.diemRepo.create({ maKhachHang, tongDiem: 0, diemKhaDung: 0, hangThanhVien: 'DONG' });
       await this.diemRepo.save(diem);
     }
     return diem;
@@ -157,6 +162,8 @@ export class MemberPointsService {
 
   async getDiemForUser(maKhachHang: number): Promise<{
     tongDiem: number;
+    diemKhaDung: number;
+    quyDoiVnd: number;
     hangThanhVien: MemberTier;
     hangLabel: { vi: string; en: string; emoji: string };
     nextTier: MemberTier | null;
@@ -169,15 +176,69 @@ export class MemberPointsService {
     const nextMin = nextTier ? TIER_THRESHOLDS[nextTier] : diem.tongDiem;
     const range = nextMin - currentTierMin;
     const progressPct = range > 0 ? Math.min(100, Math.round(((diem.tongDiem - currentTierMin) / range) * 100)) : 100;
+    const diemKhaDung = Number(diem.diemKhaDung ?? 0);
 
     return {
       tongDiem: diem.tongDiem,
+      diemKhaDung,
+      quyDoiVnd: diemKhaDung * POINTS_TO_VND_RATE,
       hangThanhVien: diem.hangThanhVien,
       hangLabel: TIER_LABELS[diem.hangThanhVien],
       nextTier,
       pointsNeeded: needed,
       progressPct,
     };
+  }
+
+  /**
+   * Trừ điểm khả dụng trong transaction khi khách chọn dùng điểm giảm giá đơn hàng.
+   * Server tự kiểm tra số dư và giới hạn tối đa 50% giá trị đơn sau voucher.
+   */
+  async reservePointsForOrder(
+    manager: EntityManager,
+    maKhachHang: number,
+    amountAfterVoucher: number
+  ): Promise<{ diemSuDung: number; tienGiamTuDiem: number }> {
+    if (amountAfterVoucher <= 0) return { diemSuDung: 0, tienGiamTuDiem: 0 };
+
+    const rows = await manager.query<{ diemkhadung: number }[]>(
+      `SELECT diemkhadung FROM khachhang_diem WHERE makhachhang = $1 FOR UPDATE`,
+      [maKhachHang]
+    );
+    const available = Number(rows[0]?.diemkhadung ?? 0);
+    if (available <= 0) return { diemSuDung: 0, tienGiamTuDiem: 0 };
+
+    const maxDiscountVnd = Math.floor(amountAfterVoucher * MAX_POINTS_DISCOUNT_RATIO);
+    const maxPointsAllowed = Math.floor(maxDiscountVnd / POINTS_TO_VND_RATE);
+    const diemSuDung = Math.min(available, maxPointsAllowed);
+    if (diemSuDung <= 0) return { diemSuDung: 0, tienGiamTuDiem: 0 };
+
+    const updated = await manager.query(
+      `UPDATE khachhang_diem
+       SET diemkhadung = diemkhadung - $1, ngaycapnhat = NOW()
+       WHERE makhachhang = $2 AND diemkhadung >= $1
+       RETURNING diemkhadung`,
+      [diemSuDung, maKhachHang]
+    );
+    if (!updated || updated.length === 0) {
+      return { diemSuDung: 0, tienGiamTuDiem: 0 };
+    }
+
+    return {
+      diemSuDung,
+      tienGiamTuDiem: diemSuDung * POINTS_TO_VND_RATE,
+    };
+  }
+
+  /** Hoàn lại điểm khả dụng khi đơn hàng có sử dụng điểm bị hủy */
+  async refundPointsForOrder(maKhachHang: number, diemSuDung: number): Promise<void> {
+    if (!maKhachHang || diemSuDung <= 0) return;
+    await AppDataSource.query(
+      `UPDATE khachhang_diem
+       SET diemkhadung = diemkhadung + $1, ngaycapnhat = NOW()
+       WHERE makhachhang = $2`,
+      [diemSuDung, maKhachHang]
+    );
   }
 
   // ── Core: Award points & send thank-you email on order completion ─────────
@@ -212,15 +273,21 @@ export class MemberPointsService {
       let diemCong = 0;
       let tongDiemMoi = 0;
       let hangMoi: MemberTier = 'DONG';
+      let upgradedFrom: MemberTier | null = null;
 
       if (!alreadyProcessed) {
         diemCong = tongTienToPoints(tongTien);
         const diem = await this.getOrCreateDiem(maKhachHang);
+        const hangCu = diem.hangThanhVien;
         diem.tongDiem += diemCong;
+        diem.diemKhaDung = Number(diem.diemKhaDung ?? 0) + diemCong;
         diem.hangThanhVien = computeTier(diem.tongDiem);
         await this.diemRepo.save(diem);
         tongDiemMoi = diem.tongDiem;
         hangMoi = diem.hangThanhVien;
+        if (hangMoi !== hangCu) {
+          upgradedFrom = hangCu;
+        }
 
         // Log the points award
         await this.emailLogRepo.save(
@@ -236,6 +303,28 @@ export class MemberPointsService {
         const diem = await this.getOrCreateDiem(maKhachHang);
         tongDiemMoi = diem.tongDiem;
         hangMoi = diem.hangThanhVien;
+      }
+
+      // Gửi thông báo chúc mừng thăng hạng nếu vừa lên hạng mới
+      if (upgradedFrom) {
+        try {
+          const khForNotif = await this.khachHangRepo.findOne({ where: { maKhachHang } });
+          const recipientId = khForNotif?.maTaiKhoan || maKhachHang;
+          const label = TIER_LABELS[hangMoi];
+          await NotificationService.getInstance().sendNotification({
+            recipientId,
+            recipientRole: 'user',
+            type: 'tier_upgraded',
+            title: `${label.emoji} Chúc mừng thăng hạng ${label.vi}!`,
+            body: `Bạn đã đạt ${tongDiemMoi.toLocaleString('vi-VN')} điểm tích lũy và chính thức lên hạng ${label.vi}.`,
+            titleEn: `${label.emoji} Upgraded to ${label.en} Tier!`,
+            bodyEn: `You have reached ${tongDiemMoi.toLocaleString('en-US')} total points and unlocked ${label.en} membership.`,
+            data: { tier: hangMoi, tongDiem: String(tongDiemMoi) },
+            idempotencyKey: `tier_up:${maKhachHang}:${hangMoi}`,
+          });
+        } catch (notifErr: any) {
+          console.error('[MemberPoints] tier upgrade notification error:', notifErr?.message);
+        }
       }
 
       // Guard: check if thank-you email already sent for this order
@@ -344,7 +433,7 @@ export class MemberPointsService {
   }
 
   async getCustomersByTier(params: { hang?: MemberTier; page?: number; limit?: number }): Promise<{
-    items: Array<{ maKhachHang: number; hoTen: string; email: string; tongDiem: number; hangThanhVien: MemberTier }>;
+    items: Array<{ maKhachHang: number; hoTen: string; email: string; tongDiem: number; diemKhaDung: number; hangThanhVien: MemberTier }>;
     total: number;
   }> {
     const page = params.page ?? 1;
@@ -352,7 +441,7 @@ export class MemberPointsService {
     const offset = (page - 1) * limit;
 
     const qb = AppDataSource.query<any[]>(`
-      SELECT kd.makhachhang, kh.hoten, kh.email, kd.tongdiem, kd.hangthanhvien
+      SELECT kd.makhachhang, kh.hoten, kh.email, kd.tongdiem, kd.diemkhadung, kd.hangthanhvien
       FROM khachhang_diem kd
       JOIN khachhang kh ON kh.makhachhang = kd.makhachhang
       ${params.hang ? `WHERE kd.hangthanhvien = '${params.hang}'` : ''}
@@ -372,6 +461,7 @@ export class MemberPointsService {
         hoTen: r.hoten,
         email: r.email ?? '',
         tongDiem: Number(r.tongdiem),
+        diemKhaDung: Number(r.diemkhadung ?? 0),
         hangThanhVien: r.hangthanhvien as MemberTier,
       })),
       total: Number(countRow?.cnt ?? 0),
@@ -407,6 +497,7 @@ export class MemberPointsService {
 
         const diem = await this.getOrCreateDiem(Number(order.makhachhang));
         diem.tongDiem += diemCong;
+        diem.diemKhaDung = Number(diem.diemKhaDung ?? 0) + diemCong;
         diem.hangThanhVien = computeTier(diem.tongDiem);
         await this.diemRepo.save(diem);
 

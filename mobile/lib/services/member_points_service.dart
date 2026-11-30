@@ -5,6 +5,8 @@ import '../common/globs.dart';
 
 class MemberPointsInfo {
   final int tongDiem;
+  final int diemKhaDung;
+  final int quyDoiVnd;
   final String hangThanhVien;
   final String hangLabelVi;
   final String hangLabelEn;
@@ -15,6 +17,8 @@ class MemberPointsInfo {
 
   const MemberPointsInfo({
     required this.tongDiem,
+    required this.diemKhaDung,
+    required this.quyDoiVnd,
     required this.hangThanhVien,
     required this.hangLabelVi,
     required this.hangLabelEn,
@@ -26,8 +30,11 @@ class MemberPointsInfo {
 
   factory MemberPointsInfo.fromJson(Map<String, dynamic> json) {
     final label = json['hangLabel'] is Map ? json['hangLabel'] as Map : {};
+    final khaDung = (json['diemKhaDung'] as num?)?.toInt() ?? 0;
     return MemberPointsInfo(
       tongDiem: (json['tongDiem'] as num?)?.toInt() ?? 0,
+      diemKhaDung: khaDung,
+      quyDoiVnd: (json['quyDoiVnd'] as num?)?.toInt() ?? (khaDung * 10),
       hangThanhVien: json['hangThanhVien']?.toString() ?? 'DONG',
       hangLabelVi: label['vi']?.toString() ?? 'Đồng',
       hangLabelEn: label['en']?.toString() ?? 'Bronze',
