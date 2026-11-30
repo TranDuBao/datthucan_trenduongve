@@ -375,4 +375,61 @@ export class EmailService {
       };
     }
   }
+
+  async sendGenericEmail(params: {
+    toEmail: string;
+    subject: string;
+    htmlContent: string;
+    fromName?: string;
+    fromEmail?: string;
+  }): Promise<{ success: boolean; message?: string }> {
+    const fromName = params.fromName ?? process.env.SMTP_FROM_NAME ?? 'FoodRoute';
+    const fromEmail =
+      params.fromEmail ??
+      process.env.BREVO_SENDER_EMAIL ??
+      process.env.SMTP_FROM_EMAIL ??
+      process.env.SMTP_USER ??
+      'no-reply@foodroute.vn';
+
+    const brevoApiKey = process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY;
+    if (brevoApiKey) {
+      const res = await this.sendViaBrevo({
+        apiKey: brevoApiKey,
+        fromEmail,
+        fromName,
+        toEmail: params.toEmail,
+        subject: params.subject,
+        htmlContent: params.htmlContent,
+      });
+      if (res.success) return { success: true };
+    }
+
+    const resendApiKey = process.env.RESEND_API_KEY;
+    if (resendApiKey) {
+      const res = await this.sendViaResend({
+        apiKey: resendApiKey,
+        fromEmail,
+        toEmail: params.toEmail,
+        subject: params.subject,
+        htmlContent: params.htmlContent,
+      });
+      if (res.success) return { success: true };
+    }
+
+    if (!this.transporter) {
+      this.initTransporter();
+      if (!this.transporter) return { success: false, message: 'Chưa cấu hình email' };
+    }
+    try {
+      await this.transporter!.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: params.toEmail,
+        subject: params.subject,
+        html: params.htmlContent,
+      });
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, message: err.message };
+    }
+  }
 }

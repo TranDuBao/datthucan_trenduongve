@@ -17,6 +17,7 @@ import { NotificationService } from './notification_service';
 import { RestaurantRevenueService } from './restaurant_revenue_service';
 import { HoanTienModel } from '../models/hoan_tien_model';
 import { RefundService } from './refund_service';
+import { MemberPointsService } from './member_points_service';
 import { IsNull, Between, Not, In } from 'typeorm';
 import { deleteUploadFile } from '../controllers/upload_controller';
 
@@ -481,6 +482,14 @@ export class RestaurantMgmtService {
           body: `Đơn hàng #DH-${saved.maDonHang} đã hoàn tất. Cảm ơn bạn đã ủng hộ ${tenQuan}!`,
           data: { orderId: saved.maDonHang, maQuan: saved.maQuan, status: normalizedStatus },
         });
+
+        // Cộng điểm thành viên + gửi mail cảm ơn (fire-and-forget)
+        MemberPointsService.getInstance().processOrderCompletion({
+          maDonHang: saved.maDonHang,
+          maKhachHang: saved.maKhachHang!,
+          tongTien: Number(saved.tongTien ?? 0),
+          maQuan: saved.maQuan,
+        }).catch((e: any) => console.error('[RestaurantMgmt] memberPoints error:', e?.message));
       } else if (normalizedStatus === 'DA_HUY' && saved.maKhachHang) {
         await NotificationService.getInstance().sendNotification({
           recipientId: saved.maKhachHang,

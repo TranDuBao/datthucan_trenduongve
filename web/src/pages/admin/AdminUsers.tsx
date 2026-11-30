@@ -13,6 +13,7 @@ import { Search, Plus, Edit, Lock, Unlock, Key, Clock, Users, User, Store } from
 
 export const AdminUsers: React.FC = () => {
   const [data, setData] = useState<any>({ items: [], total: 0, totalPages: 1 });
+  const [tierMap, setTierMap] = useState<Record<number, { tongDiem: number; hangThanhVien: string }>>({});
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -125,6 +126,21 @@ export const AdminUsers: React.FC = () => {
         try {
           const storesRes = await apiFetch<any>('/admin/restaurants?limit=100');
           stores = storesRes.items || (storesRes as any).data?.items || (storesRes as any).data || [];
+        } catch (_) {}
+
+        try {
+          const memberRes = await apiFetch<any>('/member/customers?limit=100');
+          const mItems = memberRes.items || [];
+          const nextMap: Record<number, { tongDiem: number; hangThanhVien: string }> = {};
+          mItems.forEach((m: any) => {
+            if (m.maKhachHang) {
+              nextMap[Number(m.maKhachHang)] = {
+                tongDiem: Number(m.tongDiem || 0),
+                hangThanhVien: m.hangThanhVien || 'DONG',
+              };
+            }
+          });
+          setTierMap(nextMap);
         } catch (_) {}
 
         const enrichedItems = items.map((u: any) => {
@@ -558,6 +574,7 @@ export const AdminUsers: React.FC = () => {
                 <th>Họ & Tên</th>
                 <th>Email / Số Điện Thoại</th>
                 <th>Vai Trò</th>
+                <th>Hạng TV</th>
                 <th>Hoạt Động & Đăng Nhập</th>
                 <th>Trạng Thái</th>
                 <th style={{ textAlign: 'right' }}>Hành Động</th>
@@ -611,6 +628,40 @@ export const AdminUsers: React.FC = () => {
                   </td>
                   <td>
                     <StatusBadge status={u.loaiTaiKhoan} />
+                  </td>
+                  <td>
+                    {u.loaiTaiKhoan === 'KHACH_HANG' && u.khachHang?.maKhachHang ? (() => {
+                      const info = tierMap[Number(u.khachHang.maKhachHang)];
+                      const tier = info?.hangThanhVien || 'DONG';
+                      const meta: Record<string, { label: string; emoji: string; color: string; bg: string }> = {
+                        DONG: { label: 'Đồng', emoji: '🥉', color: '#9a3412', bg: '#ffedd5' },
+                        BAC: { label: 'Bạc', emoji: '🥈', color: '#475569', bg: '#f1f5f9' },
+                        VANG: { label: 'Vàng', emoji: '🥇', color: '#a16207', bg: '#fef9c3' },
+                        KIM_CUONG: { label: 'Kim Cương', emoji: '💎', color: '#0369a1', bg: '#e0f2fe' },
+                      };
+                      const m = meta[tier] || meta.DONG;
+                      return (
+                        <span
+                          title={`${info?.tongDiem ?? 0} điểm`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '3px 9px',
+                            borderRadius: '999px',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            backgroundColor: m.bg,
+                            color: m.color,
+                          }}
+                        >
+                          <span>{m.emoji}</span>
+                          <span>{m.label}</span>
+                        </span>
+                      );
+                    })() : (
+                      <span style={{ color: '#94a3b8' }}>—</span>
+                    )}
                   </td>
                   <td>
                     <UserActivityBadge isOnline={u.isOnline} lastLoginAt={u.lanDangNhapCuoi} />

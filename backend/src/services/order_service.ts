@@ -13,6 +13,7 @@ import { RealtimeService } from './realtime_service';
 import { NotificationService } from './notification_service';
 import { PayOSService } from './payos_service';
 import { HoanTienModel } from '../models/hoan_tien_model';
+import { MemberPointsService } from './member_points_service';
 
 export enum OrderStatus {
   UNPAID = 'CHO_THANH_TOAN',
@@ -673,6 +674,14 @@ export class OrderService {
           data: { orderId: String(saved.maDonHang), maQuan: String(saved.maQuan), status: normalized },
           idempotencyKey: `order_completed:${saved.maDonHang}`,
         });
+
+        // Cộng điểm thành viên + gửi mail cảm ơn (fire-and-forget)
+        MemberPointsService.getInstance().processOrderCompletion({
+          maDonHang: saved.maDonHang,
+          maKhachHang: saved.maKhachHang!,
+          tongTien: Number(saved.tongTien ?? 0),
+          maQuan: saved.maQuan,
+        }).catch((e: any) => console.error('[OrderService] memberPoints error:', e?.message));
       } else if (normalized === 'DA_HUY') {
         const payment = await this.thanhToanRepo.findOne({
           where: { maDonHang: saved.maDonHang, trangThai: In(['DA_THANH_TOAN', 'THANH_TOAN_THANH_CONG', 'PAID']) },

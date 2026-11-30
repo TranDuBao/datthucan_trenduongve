@@ -14,6 +14,8 @@ import '../../common_widget/custom_modal_alert.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../widgets/notification_bell.dart';
+import '../../widgets/member_tier_badge.dart';
+import '../../services/member_points_service.dart';
 import '../../services/upload_service.dart';
 import '../login/login_view.dart';
 import '../more/my_order_view.dart';
@@ -42,6 +44,8 @@ class _ProfileViewState extends State<ProfileView> {
 
   String userName = '';
   bool _isEditing = false;
+  MemberPointsInfo? _memberPoints;
+  bool _loadingMemberPoints = false;
 
   @override
   void initState() {
@@ -49,7 +53,19 @@ class _ProfileViewState extends State<ProfileView> {
     if (!UserRoleHelper.isGuest) {
       _loadUserProfile();
       _fetchUserProfileFromApi();
+      _fetchMemberPoints();
     }
+  }
+
+  Future<void> _fetchMemberPoints() async {
+    if (UserRoleHelper.isGuest) return;
+    setState(() => _loadingMemberPoints = true);
+    final info = await MemberPointsService.fetchMyPoints();
+    if (!mounted) return;
+    setState(() {
+      _memberPoints = info;
+      _loadingMemberPoints = false;
+    });
   }
 
   @override
@@ -725,50 +741,34 @@ class _ProfileViewState extends State<ProfileView> {
 
               const SizedBox(height: 8),
 
-              // Gold Member Tag & Logout Action Row
+              // Member Tier Tag & Logout Action Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3E0),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFFB300), width: 1),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.star_rounded, color: Color(0xFFFF8F00), size: 14),
-                        SizedBox(width: 4),
-                        Text(
-                          "Gold Member",
-                          style: TextStyle(
-                            color: Color(0xFFE65100),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+                  MemberTierBadge(
+                    info: _memberPoints,
+                    isLoading: _loadingMemberPoints,
+                    isVi: lang.languageCode == 'vi',
                   ),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 4,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: TColor.secondaryTextOf(context),
-                      shape: BoxShape.circle,
+                  if (_loadingMemberPoints || _memberPoints != null) ...[
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: TColor.secondaryTextOf(context),
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
+                    const SizedBox(width: 10),
+                  ],
                   GestureDetector(
                     onTap: () {
                       ServiceCall.showLogoutDialog(context);
                     },
-                    child: const Text(
-                      "Logout",
-                      style: TextStyle(
+                    child: Text(
+                      lang.languageCode == 'vi' ? "Đăng xuất" : "Logout",
+                      style: const TextStyle(
                         color: Color(0xFFFF5252),
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -777,6 +777,15 @@ class _ProfileViewState extends State<ProfileView> {
                   ),
                 ],
               ),
+
+              if (_loadingMemberPoints || _memberPoints != null) ...[
+                const SizedBox(height: 16),
+                MemberTierProgressCard(
+                  info: _memberPoints,
+                  isLoading: _loadingMemberPoints,
+                  isVi: lang.languageCode == 'vi',
+                ),
+              ],
 
               const SizedBox(height: 24),
 

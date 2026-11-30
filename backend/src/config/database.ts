@@ -41,6 +41,9 @@ import { OtpModel } from '../models/otp_model';
 import { CuocTroChuyenModel } from '../models/cuoc_tro_chuyen_model';
 import { TinNhanCuaHangModel } from '../models/tin_nhan_cua_hang_model';
 import { ChatReportReasonModel } from '../models/chat_report_reason_model';
+import { KhachHangDiemModel } from '../models/khach_hang_diem_model';
+import { EmailLogModel } from '../models/email_log_model';
+import { EmailTemplateModel } from '../models/email_template_model';
 
 dotenv.config();
 
@@ -93,13 +96,16 @@ export const AppDataSource = new DataSource({
     CuocTroChuyenModel,
     TinNhanCuaHangModel,
     ChatReportReasonModel,
+    KhachHangDiemModel,
+    EmailLogModel,
+    EmailTemplateModel,
   ],
   migrations: [__dirname + '/../migrations/*.ts'],
   // CRITICAL DB SAFETY RULE: Never drop or synchronize schema automatically!
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',
   extra: {
-    max: Number(process.env.DB_POOL_MAX) || 25,
+    max: Number(process.env.DB_POOL_MAX) || 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
   },

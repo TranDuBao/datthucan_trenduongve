@@ -22,6 +22,7 @@ import {
   Headphones,
   Bell,
   MessageCircle,
+  Mail,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -45,6 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     { title: 'Quản Lý Banner', path: '/admin/banners', icon: Sliders },
     { title: 'Đơn Hàng', path: '/admin/orders', icon: ShoppingBag },
     { title: 'Đánh Giá & Kiểm Duyệt', path: '/admin/reviews', icon: Star },
+    { title: 'Email & Thành Viên', path: '/admin/email-member', icon: Mail },
     { title: 'Về Chúng Tôi', path: '/admin/about-us', icon: Info },
     { title: 'Điều Khoản & Chính Sách', path: '/admin/legal-documents', icon: FileText },
     { title: 'Thông Báo Hệ Thống', path: '/admin/notifications', icon: Bell },
