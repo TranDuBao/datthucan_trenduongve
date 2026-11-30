@@ -135,12 +135,19 @@ class MemberTierProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.all(14),
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: TColor.cardOf(context),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: TColor.borderOf(context)),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: TColor.borderOf(context), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: const SkeletonShimmer(
           child: Column(
@@ -153,8 +160,10 @@ class MemberTierProgressCard extends StatelessWidget {
                   SkeletonBox(width: 70, height: 14, borderRadius: 6),
                 ],
               ),
-              SizedBox(height: 10),
+              SizedBox(height: 12),
               SkeletonBox(width: double.infinity, height: 8, borderRadius: 4),
+              SizedBox(height: 12),
+              SkeletonBox(width: double.infinity, height: 32, borderRadius: 10),
             ],
           ),
         ),
@@ -170,12 +179,19 @@ class MemberTierProgressCard extends StatelessWidget {
     final progress = (data.progressPct.clamp(0, 100)) / 100.0;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(14),
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: TColor.cardOf(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: style.border.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: TColor.borderOf(context), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
