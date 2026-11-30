@@ -7,6 +7,7 @@ import 'package:food_route/common_widget/auth_header_widget.dart';
 import 'package:food_route/common_widget/auth_textfield.dart';
 import 'package:food_route/view/login/login_view.dart';
 import 'package:food_route/view/login/otp_view.dart';
+import 'package:food_route/view/login/widgets/sign_up_legal_sheet.dart';
 
 import '../../common/format_utils.dart';
 import '../../common/globs.dart';
@@ -158,15 +159,15 @@ class _SignUpViewState extends State<SignUpView> {
                   const SizedBox(height: 16),
 
                   // Terms & Conditions Checkbox
-                  InkWell(
-                    onTap: () {
-                      setState(() => _agreeTerms = !_agreeTerms);
-                    },
-                    borderRadius: BorderRadius.circular(6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          setState(() => _agreeTerms = !_agreeTerms);
+                        },
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
                           width: 20,
                           height: 20,
                           decoration: BoxDecoration(
@@ -189,19 +190,24 @@ class _SignUpViewState extends State<SignUpView> {
                                 )
                               : null,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => showSignUpLegalSheet(context),
                           child: Text(
                             context.l10n.authAgreeTerms,
                             style: TextStyle(
-                              color: isDark ? const Color(0xFFD1D5DB) : const Color(0xFF4B5563),
+                              color: const Color(0xFFFF5216),
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: const Color(0xFFFF5216).withValues(alpha: 0.6),
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 24),
 

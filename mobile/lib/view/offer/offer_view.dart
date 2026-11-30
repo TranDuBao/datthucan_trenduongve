@@ -15,6 +15,7 @@ import '../../common_widget/smart_network_image.dart';
 import '../menu/restaurant_detail_view.dart';
 import '../../widgets/notification_bell.dart';
 import '../../widgets/skeleton/restaurant_card_skeleton.dart';
+import 'widgets/store_search_sheet.dart';
 
 class OfferView extends StatefulWidget {
   const OfferView({super.key});
@@ -89,19 +90,38 @@ class _OfferViewState extends State<OfferView> {
       if (list.isNotEmpty) {
         final formattedList = await Future.wait(list.map((res) async {
           final maQuan = res["maQuan"] ?? res["id"] ?? 0;
+          final resName = res["tenQuan"] ?? "Quán ăn";
           final menu = await CategoryService.fetchRestaurantMenuFromDB(maQuan);
           List featuredItems = [];
+          List<Map<String, dynamic>> allItems = [];
+          int dishTotalSold = 0;
           for (var cat in menu) {
             final items = cat["items"] as List? ?? [];
             for (var item in items) {
-              final fName = (item["name"] ?? "").toString();
+              if (item is! Map) continue;
+              final fName = (item["name"] ?? item["tenMonAn"] ?? "").toString();
+              final fImg = FoodImageHelper.getFoodImage(
+                item["image"] ?? item["img"],
+                fName,
+                id: item["id"] ?? item["maMonAn"] ?? 0,
+              );
+              final fSold = int.tryParse((item["soLuongDaBan"] ?? item["soLuotBan"] ?? item["soldCount"] ?? 0).toString()) ?? 0;
+              dishTotalSold += fSold;
+              final itemCopy = Map<String, dynamic>.from(item);
+              itemCopy["image"] = fImg;
+              itemCopy["maQuan"] ??= maQuan;
+              itemCopy["tenQuan"] ??= resName;
+              itemCopy["restaurantName"] ??= resName;
+              allItems.add(itemCopy);
               featuredItems.add({
                 "name": fName,
                 "price": item["price"] ?? 0,
-                "image": FoodImageHelper.getFoodImage(item["image"] ?? item["img"], fName, id: item["id"] ?? item["maMonAn"] ?? 0),
+                "image": fImg,
               });
             }
           }
+          final int apiStoreSold = int.tryParse((res["totalSold"] ?? res["soLuongDaBan"] ?? res["soLuotBan"] ?? res["soldCount"] ?? 0).toString()) ?? 0;
+          final int storeTotalSold = apiStoreSold > dishTotalSold ? apiStoreSold : dishTotalSold;
 
           final rawRate = res["danhGiaTrungBinh"] ??
               res["danhgiatrungbinh"] ??
@@ -153,6 +173,7 @@ class _OfferViewState extends State<OfferView> {
           }
 
           String realDistanceTime = '';
+          double distanceMeters = double.infinity;
           final sLat = double.tryParse((res['lat'] ?? res['latitude'] ?? '').toString());
           final sLng = double.tryParse((res['lng'] ?? res['longitude'] ?? '').toString());
           if (userPos != null && sLat != null && sLng != null && sLat != 0 && sLng != 0) {
@@ -162,6 +183,7 @@ class _OfferViewState extends State<OfferView> {
               sLat,
               sLng,
             );
+            distanceMeters = meters;
             final km = meters / 1000.0;
             final mins = (km / 25.0 * 60.0).ceil().clamp(2, 120);
             final kmText = km < 1 ? '${meters.round()} m' : '${km.toStringAsFixed(1)} km';
@@ -171,7 +193,6 @@ class _OfferViewState extends State<OfferView> {
           final realCategory = (res['danhMuc'] ?? res['loaiHinh'] ?? '').toString().trim();
           final realAddress = (res['diaChi'] ?? '').toString().trim();
 
-          final resName = res["tenQuan"] ?? "Quán ăn";
           return {
             "id": maQuan,
             "maQuan": maQuan,
@@ -180,6 +201,7 @@ class _OfferViewState extends State<OfferView> {
             "address": realAddress,
             "lat": sLat,
             "lng": sLng,
+            "distanceMeters": distanceMeters,
             "rate": formattedRate,
             "rating": ratingCount.toString(),
             "ratingCount": ratingCount,
@@ -187,6 +209,8 @@ class _OfferViewState extends State<OfferView> {
             "soLuongDanhGia": ratingCount,
             "diemDanhGiaTB": rateVal,
             "soLuotDanhGia": ratingCount,
+            "totalSold": storeTotalSold,
+            "soLuongDaBan": storeTotalSold,
             "trangThai": res["trangThai"] ?? res["trangthai"] ?? "Đang mở",
             "type": realCategory,
             "food_type": realAddress,
@@ -200,8 +224,36 @@ class _OfferViewState extends State<OfferView> {
               category: res["danhMuc"],
             ),
             "featured_items": featuredItems.take(3).toList(),
+            "all_items": allItems,
           };
         }));
+
+        formattedList.sort((a, b) {
+          final aStatus = (a["trangThai"] ?? "mở cửa").toString().toLowerCase().trim();
+          final bStatus = (b["trangThai"] ?? "mở cửa").toString().toLowerCase().trim();
+          final aClosed = aStatus == 'đóng cửa' || aStatus == 'ngưng kinh doanh' || aStatus == 'closed';
+          final bClosed = bStatus == 'đóng cửa' || bStatus == 'ngưng kinh doanh' || bStatus == 'closed';
+          if (aClosed != bClosed) return aClosed ? 1 : -1;
+
+          final double aRate = (a["danhGiaTrungBinh"] as num?)?.toDouble() ?? 0.0;
+          final double bRate = (b["danhGiaTrungBinh"] as num?)?.toDouble() ?? 0.0;
+          final rateCmp = bRate.compareTo(aRate);
+          if (rateCmp != 0) return rateCmp;
+
+          final int aSold = (a["totalSold"] as num?)?.toInt() ?? 0;
+          final int bSold = (b["totalSold"] as num?)?.toInt() ?? 0;
+          final soldCmp = bSold.compareTo(aSold);
+          if (soldCmp != 0) return soldCmp;
+
+          final int aCount = (a["soLuongDanhGia"] as num?)?.toInt() ?? 0;
+          final int bCount = (b["soLuongDanhGia"] as num?)?.toInt() ?? 0;
+          final countCmp = bCount.compareTo(aCount);
+          if (countCmp != 0) return countCmp;
+
+          final double aDist = (a["distanceMeters"] as num?)?.toDouble() ?? double.infinity;
+          final double bDist = (b["distanceMeters"] as num?)?.toDouble() ?? double.infinity;
+          return aDist.compareTo(bDist);
+        });
 
         if (mounted) {
           setState(() {
@@ -229,9 +281,10 @@ class _OfferViewState extends State<OfferView> {
     final selectedKey = filterCategories[selectFilterIndex]["key"].toString().toLowerCase();
     return offerArr.where((res) {
       final resName = res["name"].toString().toLowerCase();
-      final featured = res["featured_items"] as List? ?? [];
-      final hasInName = resName.contains(selectedKey);
-      final hasInItems = featured.any((item) => item["name"].toString().toLowerCase().contains(selectedKey));
+      final resType = (res["type"] ?? "").toString().toLowerCase();
+      final items = (res["all_items"] as List?) ?? (res["featured_items"] as List?) ?? [];
+      final hasInName = resName.contains(selectedKey) || resType.contains(selectedKey);
+      final hasInItems = items.any((item) => item["name"].toString().toLowerCase().contains(selectedKey));
       return hasInName || hasInItems;
     }).toList();
   }
@@ -262,45 +315,78 @@ class _OfferViewState extends State<OfferView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.l10n.storeRouteHeader,
-                          style: TextStyle(
-                            color: TColor.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.l10n.storeRouteHeader,
+                            style: TextStyle(
+                              color: TColor.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Text(
-                              context.l10n.storeNearbyTitle,
-                              style: TextStyle(
-                                color: TColor.primaryTextOf(context),
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  context.l10n.storeNearbyTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: TColor.primaryTextOf(context),
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: TColor.primary,
-                                shape: BoxShape.circle,
+                              const SizedBox(width: 4),
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: TColor.primary,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: TColor.cardOf(context),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: TColor.borderOf(context), width: 1),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => StoreSearchSheet(stores: offerArr),
+                              );
+                            },
+                            icon: Icon(
+                              Icons.search_rounded,
+                              color: TColor.primaryTextOf(context),
+                              size: 21,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         NotificationBell(
                           backgroundColor: TColor.cardOf(context),
                           iconColor: TColor.primaryTextOf(context),
@@ -510,7 +596,12 @@ class _OfferViewState extends State<OfferView> {
                             final bool isStoreClosed = rawStatus == 'đóng cửa' || rawStatus == 'ngưng kinh doanh' || rawStatus == 'closed';
 
                             final ratingCount = int.tryParse((pObj["rating"] ?? 0).toString()) ?? 0;
+                            final totalSold = int.tryParse((pObj["totalSold"] ?? pObj["soLuongDaBan"] ?? 0).toString()) ?? 0;
+                            final isEn = Localizations.localeOf(context).languageCode == 'en';
                             final ratingsText = context.l10n.storeRatingsCount(ratingCount);
+                            final soldText = totalSold > 0
+                                ? (isEn ? '$totalSold sold' : 'Đã bán $totalSold')
+                                : '';
                             final cuisineText = pObj["type"] == "Món Việt" ? context.l10n.storeCuisineVietnamese : pObj["type"].toString();
                             final foodTypeText = pObj["food_type"] == "Đặc sản lộ trình" ? context.l10n.storeRouteSpecialty : pObj["food_type"].toString();
 
@@ -700,6 +791,7 @@ class _OfferViewState extends State<OfferView> {
                                                 child: Text(
                                                   [
                                                     ratingsText,
+                                                    if (soldText.isNotEmpty) soldText,
                                                     if (cuisineText.trim().isNotEmpty) cuisineText.trim(),
                                                     if (foodTypeText.trim().isNotEmpty) foodTypeText.trim(),
                                                   ].join(' • '),

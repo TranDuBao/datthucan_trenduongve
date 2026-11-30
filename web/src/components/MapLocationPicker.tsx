@@ -62,10 +62,10 @@ export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
       });
 
       const primaryTiles = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
         {
-          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-          subdomains: 'abcd',
+          attribution: '&copy; Google Maps',
+          subdomains: ['0', '1', '2', '3'],
           maxZoom: 20,
         }
       ).addTo(map);
@@ -74,7 +74,7 @@ export const MapLocationPicker: React.FC<MapLocationPickerProps> = ({
       primaryTiles.on('tileerror', () => {
         if (fallbackApplied) return;
         fallbackApplied = true;
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors',
           maxZoom: 19,
         }).addTo(map);

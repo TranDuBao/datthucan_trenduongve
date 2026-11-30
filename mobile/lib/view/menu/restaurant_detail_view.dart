@@ -522,7 +522,7 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
                                 },
                                 icon: Icon(Icons.chat_bubble_outline_rounded, color: TColor.primary, size: 17),
                                 label: Text(
-                                  'Nhắn tin',
+                                  Localizations.localeOf(context).languageCode == 'en' ? 'Chat' : 'Nhắn tin',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -628,8 +628,10 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
                       : SliverList(
                           delegate: SliverChildBuilderDelegate(
                             (context, catIdx) {
-                              if (_searchQuery.isEmpty &&
-                                  selectedCategoryIndex != catIdx &&
+                              if (_searchQuery.isNotEmpty) {
+                                // Khi tìm kiếm, chỉ hiển thị tab "Tất cả" (index 0) để tránh lặp món
+                                if (catIdx != 0) return const SizedBox.shrink();
+                              } else if (selectedCategoryIndex != catIdx &&
                                   selectedCategoryIndex < categoriesWithItems.length) {
                                 // Filter to active selected category when not searching
                                 return const SizedBox.shrink();
@@ -637,15 +639,27 @@ class _RestaurantDetailViewState extends State<RestaurantDetailView> {
 
                               final cat = categoriesWithItems[catIdx];
                               final List rawItems = cat['items'] ?? [];
-                              final q = _searchQuery.toLowerCase();
-                              final List items = q.isEmpty
+                              final List items = _searchQuery.isEmpty
                                   ? rawItems
-                                  : rawItems.where((it) {
-                                      final name = (it['name'] ?? it['tenMonAn'] ?? '').toString().toLowerCase();
-                                      final desc = (it['description'] ?? it['moTa'] ?? '').toString().toLowerCase();
-                                      return name.contains(q) || desc.contains(q);
-                                    }).toList();
-                              if (items.isEmpty) return const SizedBox.shrink();
+                                  : rawItems.where((it) => matchesDishQuery(it, _searchQuery)).toList();
+                              if (items.isEmpty) {
+                                if (_searchQuery.isNotEmpty) {
+                                  final isEn = Localizations.localeOf(context).languageCode == 'en';
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 20),
+                                    child: Center(
+                                      child: Text(
+                                        isEn
+                                            ? 'No dishes found matching "$_searchQuery"'
+                                            : 'Không tìm thấy món nào khớp "$_searchQuery"',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(color: TColor.secondaryTextOf(context), fontSize: 14),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return const SizedBox.shrink();
+                              }
 
                               return Padding(
                                 padding: const EdgeInsets.all(16),

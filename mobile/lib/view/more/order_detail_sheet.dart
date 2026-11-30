@@ -48,14 +48,15 @@ void showOrderDetailSheet({
           final formattedTotal = formatOrderTotal(currentOrder.totalAmount);
           final isCancelled = OrderProgressStepper.isCancelledStatus(currentOrder.status);
 
-          String headerBadgeText = 'Chờ quán nhận';
+          final isEn = Localizations.localeOf(context).languageCode == 'en';
+          String headerBadgeText = isEn ? 'Pending confirmation' : 'Chờ quán nhận';
           if (isCancelled) {
-            headerBadgeText = 'Đã hủy đơn';
+            headerBadgeText = isEn ? 'Cancelled' : 'Đã hủy đơn';
           } else {
-            if (stepNum == 2) headerBadgeText = 'Quán đã nhận';
-            if (stepNum == 3) headerBadgeText = 'Đang làm món';
-            if (stepNum == 4) headerBadgeText = 'Chờ ghé lấy';
-            if (stepNum == 5) headerBadgeText = 'Đã lấy hàng';
+            if (stepNum == 2) headerBadgeText = isEn ? 'Confirmed' : 'Quán đã nhận';
+            if (stepNum == 3) headerBadgeText = isEn ? 'Preparing' : 'Đang làm món';
+            if (stepNum == 4) headerBadgeText = isEn ? 'Ready for pickup' : 'Chờ ghé lấy';
+            if (stepNum == 5) headerBadgeText = isEn ? 'Picked up' : 'Đã lấy hàng';
           }
 
           return _OrderDetailSheetContent(
@@ -122,6 +123,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.82),
       decoration: BoxDecoration(
@@ -153,7 +155,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'Chi tiết đơn #DH${currentOrder.orderId}',
+                      isEn ? 'Order #DH${currentOrder.orderId}' : 'Chi tiết đơn #DH${currentOrder.orderId}',
                       style: TextStyle(
                         color: isDark ? Colors.white : const Color(0xFF101828),
                         fontSize: 17,
@@ -217,7 +219,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Tự ghé lấy trên lộ trình về • Đặt lúc '
+                    '${isEn ? 'Self-pickup along route • Placed at ' : 'Tự ghé lấy trên lộ trình về • Đặt lúc '}'
                     '${currentOrder.createdAt.length > 16 ? currentOrder.createdAt.substring(11, 16) : ''}'
                     ', ${currentOrder.createdAt.length > 10 ? currentOrder.createdAt.substring(0, 10) : ''}',
                     style: TextStyle(
@@ -258,7 +260,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Tiến độ lấy món',
+                                isEn ? 'Pickup Progress' : 'Tiến độ lấy món',
                                 style: TextStyle(
                                   color: isDark ? Colors.white : const Color(0xFF101828),
                                   fontSize: 14,
@@ -266,7 +268,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'Bước $stepNum/5',
+                                isEn ? 'Step $stepNum/5' : 'Bước $stepNum/5',
                                 style: const TextStyle(
                                   color: Color(0xFFFC6011),
                                   fontSize: 13,
@@ -320,9 +322,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                       color: const Color(0xFFECFDF3),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Text(
-                                      'Điểm lấy món',
-                                      style: TextStyle(
+                                    child: Text(
+                                      isEn ? 'Pickup point' : 'Điểm lấy món',
+                                      style: const TextStyle(
                                         color: Color(0xFF00A86B),
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
@@ -360,9 +362,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                     );
                                   },
                                   icon: const Icon(Icons.call_outlined, color: Color(0xFFFC6011), size: 16),
-                                  label: const Text(
-                                    'Gọi quán',
-                                    style: TextStyle(
+                                  label: Text(
+                                    isEn ? 'Call store' : 'Gọi quán',
+                                    style: const TextStyle(
                                       color: Color(0xFF344054),
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
@@ -439,9 +441,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                     }
                                   },
                                   icon: const Icon(Icons.near_me_outlined, color: Color(0xFFFC6011), size: 16),
-                                  label: const Text(
-                                    'Dẫn đường',
-                                    style: TextStyle(
+                                  label: Text(
+                                    isEn ? 'Directions' : 'Dẫn đường',
+                                    style: const TextStyle(
                                       color: Color(0xFFFC6011),
                                       fontSize: 13,
                                       fontWeight: FontWeight.w800,
@@ -496,9 +498,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFFFC6011), size: 16),
-                            label: const Text(
-                              'Nhắn tin với cửa hàng',
-                              style: TextStyle(
+                            label: Text(
+                              isEn ? 'Chat with store' : 'Nhắn tin với cửa hàng',
+                              style: const TextStyle(
                                 color: Color(0xFFFC6011),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -525,7 +527,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'MÓN ĂN ĐÃ ĐẶT (${currentOrder.items.length} MÓN)',
+                          isEn
+                              ? 'ORDERED ITEMS (${currentOrder.items.length})'
+                              : 'MÓN ĂN ĐÃ ĐẶT (${currentOrder.items.length} MÓN)',
                           style: TextStyle(
                             color: isDark ? const Color(0xFF98A2B3) : const Color(0xFF667085),
                             fontSize: 12,
@@ -582,9 +586,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                               color: const Color(0xFFECFDF3),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Text(
-                                              'Đóng gói mang về',
-                                              style: TextStyle(
+                                            child: Text(
+                                              isEn ? 'Takeaway' : 'Đóng gói mang về',
+                                              style: const TextStyle(
                                                 color: Color(0xFF00A86B),
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w700,
@@ -603,19 +607,19 @@ class _OrderDetailSheetContent extends StatelessWidget {
                                                 borderRadius: BorderRadius.circular(6),
                                                 border: Border.all(color: const Color(0xFFFFE5D6)),
                                               ),
-                                              child: const Row(
+                                              child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Text(
-                                                    'Đi đến sản phẩm',
-                                                    style: TextStyle(
+                                                    isEn ? 'View item' : 'Đi đến sản phẩm',
+                                                    style: const TextStyle(
                                                       color: Color(0xFFFC6011),
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.w700,
                                                     ),
                                                   ),
-                                                  SizedBox(width: 2),
-                                                  Icon(Icons.arrow_forward_ios_rounded,
+                                                  const SizedBox(width: 2),
+                                                  const Icon(Icons.arrow_forward_ios_rounded,
                                                       color: Color(0xFFFC6011), size: 9),
                                                 ],
                                               ),
@@ -653,7 +657,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'CHI TIẾT THANH TOÁN',
+                          isEn ? 'PAYMENT DETAILS' : 'CHI TIẾT THANH TOÁN',
                           style: TextStyle(
                             color: isDark ? const Color(0xFF98A2B3) : const Color(0xFF667085),
                             fontSize: 12,
@@ -663,7 +667,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         _paymentRow(
-                          label: 'Tiền món ăn',
+                          label: isEn ? 'Subtotal' : 'Tiền món ăn',
                           value: formattedTotal,
                           isDark: isDark,
                           isBold: false,
@@ -673,7 +677,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Hình thức thanh toán',
+                              isEn ? 'Payment method' : 'Hình thức thanh toán',
                               style: TextStyle(
                                 color: isDark ? const Color(0xFF98A2B3) : const Color(0xFF667085),
                                 fontSize: 13,
@@ -683,7 +687,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 currentOrder.paymentMethod.toUpperCase() == 'MOMO'
-                                    ? 'Ví MoMo'
+                                    ? (isEn ? 'MoMo Wallet' : 'Ví MoMo')
                                     : 'VietQR / PayOS',
                                 textAlign: TextAlign.end,
                                 maxLines: 1,
@@ -707,7 +711,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Tổng thanh toán',
+                              isEn ? 'Total payment' : 'Tổng thanh toán',
                               style: TextStyle(
                                 color: isDark ? Colors.white : const Color(0xFF101828),
                                 fontSize: 15,
@@ -761,9 +765,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                           ),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        child: const Text(
-                          'Hủy đơn',
-                          style: TextStyle(color: Color(0xFFD92D20), fontSize: 13, fontWeight: FontWeight.w700),
+                        child: Text(
+                          isEn ? 'Cancel order' : 'Hủy đơn',
+                          style: const TextStyle(color: Color(0xFFD92D20), fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -781,9 +785,9 @@ class _OrderDetailSheetContent extends StatelessWidget {
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: const Text(
-                        'Đóng',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
+                      child: Text(
+                        isEn ? 'Close' : 'Đóng',
+                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),

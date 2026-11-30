@@ -72,6 +72,22 @@ export class RestaurantService {
       });
     }
 
+    const storeSoldRows = await AppDataSource.query(`
+      SELECT
+        dh.maquan as store_id,
+        COALESCE(SUM(ct.soluong), 0) as total_sold
+      FROM chitietdonhang ct
+      JOIN donhang dh ON dh.madonhang = ct.madonhang
+      WHERE dh.maquan IS NOT NULL
+        AND (dh.trangthai IS NULL OR UPPER(dh.trangthai) NOT IN ('ĐÃ HỦY', 'DA_HUY', 'CANCELLED'))
+      GROUP BY dh.maquan
+    `).catch(() => []);
+
+    const soldMap = new Map<number, number>();
+    for (const row of storeSoldRows) {
+      soldMap.set(Number(row.store_id), Number(row.total_sold || 0));
+    }
+
     return stores.map((s) => {
       const realRating = ratingMap.get(s.maQuan);
       const reviewCount = realRating
@@ -80,6 +96,7 @@ export class RestaurantService {
       const avgRate = realRating
         ? realRating.avg
         : (reviewCount > 0 ? Number(s.danhGiaTrungBinh || 0) : 0.0);
+      const totalSold = soldMap.get(s.maQuan) || 0;
 
       return {
         ...s,
@@ -90,6 +107,10 @@ export class RestaurantService {
         rate: avgRate,
         rating: reviewCount,
         chuaCoDanhGia: reviewCount === 0,
+        totalSold,
+        soLuongDaBan: totalSold,
+        soLuotBan: totalSold,
+        soldCount: totalSold,
       };
     });
   }

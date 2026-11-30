@@ -71,13 +71,13 @@ class _OrderReviewViewState extends State<OrderReviewView> {
 
       if (_existingReview!.isEdited) {
         _canEdit = false;
-        _editRestrictionReason = "Đánh giá này đã được chỉnh sửa 1 lần.";
+        _editRestrictionReason = "EDITED_ONCE";
       } else if (_existingReview!.createdAt.isNotEmpty) {
         try {
           final dt = DateTime.parse(_existingReview!.createdAt);
           if (DateTime.now().difference(dt).inHours >= 24) {
             _canEdit = false;
-            _editRestrictionReason = "Đã quá 24 giờ kể từ khi gửi đánh giá.";
+            _editRestrictionReason = "EXPIRED_24H";
           }
         } catch (_) {}
       }
@@ -134,9 +134,14 @@ class _OrderReviewViewState extends State<OrderReviewView> {
           if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
             _uploadedImageUrl = uploadedUrl;
           } else {
+            final isEn = Localizations.localeOf(context).languageCode == 'en';
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Không thể tải hình ảnh lên server. Vui lòng thử lại!'),
+              SnackBar(
+                content: Text(
+                  isEn
+                      ? 'Could not upload image. Please try again!'
+                      : 'Không thể tải hình ảnh lên server. Vui lòng thử lại!',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -154,6 +159,7 @@ class _OrderReviewViewState extends State<OrderReviewView> {
 
   void _showSuccessDialog() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -181,7 +187,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  _existingReview != null ? "Cập nhật thành công!" : "Đánh giá thành công!",
+                  _existingReview != null
+                      ? (isEn ? "Updated successfully!" : "Cập nhật thành công!")
+                      : (isEn ? "Review submitted!" : "Đánh giá thành công!"),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 20,
@@ -191,7 +199,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  "Cảm ơn bạn đã gửi ý kiến đánh giá. Ý kiến của bạn giúp nhà hàng cải thiện chất lượng tốt hơn!",
+                  isEn
+                      ? "Thank you for your feedback. Your review helps the restaurant improve its service!"
+                      : "Cảm ơn bạn đã gửi ý kiến đánh giá. Ý kiến của bạn giúp nhà hàng cải thiện chất lượng tốt hơn!",
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -224,9 +234,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 0,
                     ),
-                    child: const Text(
-                      "Đã hiểu & Hoàn tất",
-                      style: TextStyle(
+                    child: Text(
+                      isEn ? "Got it & Done" : "Đã hiểu & Hoàn tất",
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
@@ -296,32 +306,35 @@ class _OrderReviewViewState extends State<OrderReviewView> {
     }
   }
 
-  String _getRatingText(int rating) {
+  String _getRatingText(int rating, bool isEn) {
     switch (rating) {
       case 1:
-        return "1 sao - Rất tệ";
+        return isEn ? "1 star - Very poor" : "1 sao - Rất tệ";
       case 2:
-        return "2 sao - Không hài lòng";
+        return isEn ? "2 stars - Unsatisfied" : "2 sao - Không hài lòng";
       case 3:
-        return "3 sao - Bình thường";
+        return isEn ? "3 stars - Average" : "3 sao - Bình thường";
       case 4:
-        return "4 sao - Rất ngon";
+        return isEn ? "4 stars - Very good" : "4 sao - Rất ngon";
       case 5:
-        return "5 sao - Xuất sắc!";
+        return isEn ? "5 stars - Excellent!" : "5 sao - Xuất sắc!";
       default:
-        return "5 sao - Xuất sắc!";
+        return isEn ? "5 stars - Excellent!" : "5 sao - Xuất sắc!";
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF12141C) : const Color(0xFFF7F7F9),
       appBar: AppBar(
         title: Text(
-          _existingReview != null ? "Chỉnh sửa đánh giá" : "Đánh giá đơn hàng",
+          _existingReview != null
+              ? (isEn ? "Edit review" : "Chỉnh sửa đánh giá")
+              : (isEn ? "Order review" : "Đánh giá đơn hàng"),
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         elevation: 0,
@@ -394,7 +407,11 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              _editRestrictionReason!,
+                              _editRestrictionReason == "EDITED_ONCE"
+                                  ? (isEn ? "This review has already been edited once." : "Đánh giá này đã được chỉnh sửa 1 lần.")
+                                  : _editRestrictionReason == "EXPIRED_24H"
+                                      ? (isEn ? "Over 24 hours since submitting this review." : "Đã quá 24 giờ kể từ khi gửi đánh giá.")
+                                      : _editRestrictionReason!,
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -417,10 +434,10 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Center(
+                        Center(
                           child: Text(
-                            "Chất lượng quán như thế nào?",
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                            isEn ? "How was the restaurant quality?" : "Chất lượng quán như thế nào?",
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -446,7 +463,7 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                         ),
                         Center(
                           child: Text(
-                            _getRatingText(_selectedRating),
+                            _getRatingText(_selectedRating, isEn),
                             style: const TextStyle(
                               color: Color(0xFFFC6011),
                               fontSize: 13,
@@ -461,7 +478,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                           maxLines: 4,
                           maxLength: 500,
                           decoration: InputDecoration(
-                            hintText: "Hãy chia sẻ cảm nhận của bạn về hương vị, thái độ phục vụ...",
+                            hintText: isEn
+                                ? "Share your thoughts on the food taste and service..."
+                                : "Hãy chia sẻ cảm nhận của bạn về hương vị, thái độ phục vụ...",
                             hintStyle: TextStyle(
                               color: isDark ? const Color(0xFF707688) : const Color(0xFF98A2B3),
                               fontSize: 13,
@@ -532,7 +551,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                                   )
                                 : const Icon(Icons.add_a_photo_rounded, color: Color(0xFFFC6011), size: 18),
                             label: Text(
-                              _isUploadingImage ? "Đang tải ảnh..." : "Đính kèm hình ảnh món ăn",
+                              _isUploadingImage
+                                  ? (isEn ? "Uploading image..." : "Đang tải ảnh...")
+                                  : (isEn ? "Attach food photo" : "Đính kèm hình ảnh món ăn"),
                               style: const TextStyle(
                                 color: Color(0xFFFC6011),
                                 fontSize: 13,
@@ -552,9 +573,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                   // Per-dish Rating section
                   if (widget.order.items.isNotEmpty && _existingReview == null) ...[
                     const SizedBox(height: 20),
-                    const Text(
-                      "Đánh giá chi tiết từng món",
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    Text(
+                      isEn ? "Rate individual dishes" : "Đánh giá chi tiết từng món",
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 10),
                     ...widget.order.items.map((item) {
@@ -617,17 +638,17 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
-                                      children: const [
+                                      children: [
                                         Text(
-                                          "Đi đến sản phẩm",
-                                          style: TextStyle(
+                                          isEn ? "View item" : "Đi đến sản phẩm",
+                                          style: const TextStyle(
                                             color: Color(0xFFFC6011),
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        SizedBox(width: 2),
-                                        Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFC6011), size: 9),
+                                        const SizedBox(width: 2),
+                                        const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFC6011), size: 9),
                                       ],
                                     ),
                                   ),
@@ -660,7 +681,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                                 maxLines: 1,
                                 style: const TextStyle(fontSize: 12),
                                 decoration: InputDecoration(
-                                  hintText: "Nhận xét về món $dishName (tùy chọn)",
+                                  hintText: isEn
+                                      ? "Comment on $dishName (optional)"
+                                      : "Nhận xét về món $dishName (tùy chọn)",
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                   filled: true,
@@ -698,7 +721,9 @@ class _OrderReviewViewState extends State<OrderReviewView> {
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                             )
                           : Text(
-                              _existingReview != null ? "Lưu thay đổi" : "Gửi đánh giá",
+                              _existingReview != null
+                                  ? (isEn ? "Save changes" : "Lưu thay đổi")
+                                  : (isEn ? "Submit review" : "Gửi đánh giá"),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 15,
