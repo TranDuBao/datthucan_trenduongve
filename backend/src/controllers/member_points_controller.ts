@@ -96,6 +96,7 @@ export class MemberPointsController {
       const { subject, html } = this.svc.renderTemplate(tpl, {
         tenKhachHang: 'Nguyễn Văn A',
         maDonHang: 'DH-999',
+        tenSanPham: 'Trà Đào Cam Sả (x1), Bánh Mì (x2)',
         tenQuan: 'Quán Ăn Demo',
         tongTien: '150,000đ',
         diemCong: '150',

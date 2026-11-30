@@ -69,6 +69,7 @@ const TIER_META: Record<
 
 const TEMPLATE_VARIABLES = [
   { token: '{{tenKhachHang}}', desc: 'Tên khách' },
+  { token: '{{tenSanPham}}', desc: 'Tên sản phẩm' },
   { token: '{{maDonHang}}', desc: 'Mã đơn' },
   { token: '{{tenQuan}}', desc: 'Tên quán' },
   { token: '{{tongTien}}', desc: 'Tổng tiền' },
@@ -215,6 +216,7 @@ export const AdminEmailMember: React.FC = () => {
   const livePreview = useMemo(() => {
     const sampleVars: Record<string, string> = {
       tenKhachHang: 'Nguyễn Văn A',
+      tenSanPham: 'Trà Đào Cam Sả (x1), Bánh Mì (x2)',
       maDonHang: 'DH-999',
       tenQuan: 'Quán Ăn Demo',
       tongTien: '150,000đ',

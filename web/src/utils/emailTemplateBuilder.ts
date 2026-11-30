@@ -10,7 +10,7 @@ export interface EmailTemplateFields {
 export const DEFAULT_TEMPLATE_FIELDS: EmailTemplateFields = {
   slogan: 'Món ngon dọc đường đi, Đặt món trước, ghé là có.',
   heading: 'Cảm ơn bạn đã ghé {{tenQuan}}! 🙏',
-  introText: 'Xin chào {{tenKhachHang}}, đơn hàng #{{maDonHang}} của bạn đã được giao thành công.',
+  introText: 'Xin chào {{tenKhachHang}}, đơn {{tenSanPham}} của bạn đã được giao thành công.',
   closingText: 'Hẹn gặp lại bạn trên hành trình tiếp theo! 🛵',
   footerNote: 'Đây là email tự động từ FoodRoute. Vui lòng không trả lời thư này.',
   hotline: '1900 6868',
@@ -35,9 +35,11 @@ export function parseHtmlToFields(html: string): EmailTemplateFields {
     const h2 = doc.querySelector('h2')?.textContent?.trim();
     const paragraphs = Array.from(doc.querySelectorAll('p')).map((p) => p.textContent?.trim() || '');
 
-    // Slogan is the second div inside the gradient header
+    // Slogan can be in .fr-slogan or the second div inside the gradient header
     const header = doc.querySelector('div[style*="linear-gradient"]');
-    const sloganEl = header?.children?.[1]?.textContent?.trim();
+    const sloganEl =
+      header?.querySelector('.fr-slogan')?.textContent?.trim() ||
+      header?.children?.[1]?.textContent?.trim();
 
     // Footer is the last div with background:#f1f5f9
     const footer = doc.querySelector('div[style*="#f1f5f9"]');
@@ -66,6 +68,7 @@ export function buildHtmlFromFields(fields: EmailTemplateFields): string {
   const heading = escapeHtml(fields.heading.trim() || DEFAULT_TEMPLATE_FIELDS.heading);
   const intro = escapeHtml(fields.introText.trim() || DEFAULT_TEMPLATE_FIELDS.introText)
     .replace(/\{\{tenKhachHang\}\}/g, '<strong>{{tenKhachHang}}</strong>')
+    .replace(/\{\{tenSanPham\}\}/g, '<strong>{{tenSanPham}}</strong>')
     .replace(/#?\{\{maDonHang\}\}/g, '<strong>#{{maDonHang}}</strong>');
   const closing = escapeHtml(fields.closingText.trim() || DEFAULT_TEMPLATE_FIELDS.closingText);
   const footerNote = escapeHtml(fields.footerNote.trim() || DEFAULT_TEMPLATE_FIELDS.footerNote);
@@ -73,8 +76,19 @@ export function buildHtmlFromFields(fields: EmailTemplateFields): string {
 
   return `<div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
   <div style="background:linear-gradient(135deg,#FF4200 0%,#FF5714 50%,#FF6D22 100%);padding:26px 24px;color:#fff;">
-    <div style="font-size:26px;font-weight:900;letter-spacing:-0.5px;">FoodRoute<span style="color:#FFD54F;">.</span></div>
-    <div style="font-size:13px;margin-top:4px;opacity:.9;">${slogan}</div>
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle">
+          <div style="font-size:28px;font-weight:900;letter-spacing:-0.5px;line-height:1.1;margin:0;color:#fff;">FoodRoute<span style="color:#FFD54F;">.</span></div>
+          <div class="fr-slogan" style="margin-top:6px;font-size:13px;font-weight:500;opacity:0.95;line-height:1.4;color:#fff;">${slogan}</div>
+        </td>
+        <td align="right" valign="middle" width="120" style="width:120px;">
+          <div style="display:inline-block;background:rgba(255,255,255,0.18);border-radius:50%;padding:6px;">
+            <img src="https://res.cloudinary.com/qla1kfvo/image/upload/w_220,f_png,q_auto/v1794970961/foodroute/branding/commuter_scooter_email.png" alt="FoodRoute" width="96" height="100" style="display:block;width:96px;max-width:96px;height:auto;border:0;outline:none;text-decoration:none;" />
+          </div>
+        </td>
+      </tr>
+    </table>
   </div>
   <div style="padding:28px 24px;">
     <h2 style="margin:0 0 10px;font-size:20px;color:#0f172a;">${heading}</h2>
