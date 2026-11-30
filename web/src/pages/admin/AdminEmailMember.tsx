@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../../api/apiClient';
+import { getImageUrl, handleImageError, isValidImageUrl } from '../../utils/imageUtils';
 import { MetricCard } from '../../components/MetricCard';
 import { UnderlineTabs } from '../../components/UnderlineTabs';
 import { Modal } from '../../components/Modal';
@@ -822,10 +823,20 @@ export const AdminEmailMember: React.FC = () => {
                               justifyContent: 'center',
                               fontWeight: 800,
                               fontSize: '13px',
+                              overflow: 'hidden',
                               flexShrink: 0,
                             }}
                           >
-                            {initial}
+                            {isValidImageUrl(c.avatar) ? (
+                              <img
+                                src={getImageUrl(c.avatar)}
+                                alt={c.hoTen || 'Avatar'}
+                                onError={(e) => handleImageError(e)}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              />
+                            ) : (
+                              initial
+                            )}
                           </div>
                           <span style={{ fontWeight: 600, color: '#0f172a' }}>{c.hoTen || '—'}</span>
                         </div>

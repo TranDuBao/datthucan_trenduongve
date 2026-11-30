@@ -433,7 +433,7 @@ export class MemberPointsService {
   }
 
   async getCustomersByTier(params: { hang?: MemberTier; page?: number; limit?: number }): Promise<{
-    items: Array<{ maKhachHang: number; hoTen: string; email: string; tongDiem: number; diemKhaDung: number; hangThanhVien: MemberTier }>;
+    items: Array<{ maKhachHang: number; hoTen: string; email: string; avatar: string; tongDiem: number; diemKhaDung: number; hangThanhVien: MemberTier }>;
     total: number;
   }> {
     const page = params.page ?? 1;
@@ -441,7 +441,7 @@ export class MemberPointsService {
     const offset = (page - 1) * limit;
 
     const qb = AppDataSource.query<any[]>(`
-      SELECT kd.makhachhang, kh.hoten, kh.email, kd.tongdiem, kd.diemkhadung, kd.hangthanhvien
+      SELECT kd.makhachhang, kh.hoten, kh.email, kh.avatar, kd.tongdiem, kd.diemkhadung, kd.hangthanhvien
       FROM khachhang_diem kd
       JOIN khachhang kh ON kh.makhachhang = kd.makhachhang
       ${params.hang ? `WHERE kd.hangthanhvien = '${params.hang}'` : ''}
@@ -460,6 +460,7 @@ export class MemberPointsService {
         maKhachHang: Number(r.makhachhang),
         hoTen: r.hoten,
         email: r.email ?? '',
+        avatar: r.avatar ?? '',
         tongDiem: Number(r.tongdiem),
         diemKhaDung: Number(r.diemkhadung ?? 0),
         hangThanhVien: r.hangthanhvien as MemberTier,
