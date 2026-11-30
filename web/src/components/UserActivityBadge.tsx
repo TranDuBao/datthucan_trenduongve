@@ -85,3 +85,4 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
     </div>
   );
 };
+
