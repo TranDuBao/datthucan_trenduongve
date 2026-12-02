@@ -15,12 +15,12 @@ const formatExactDateTime = (date: Date): string => {
 const formatRelativeOffline = (date: Date): string => {
   const diffMs = Math.max(0, Date.now() - date.getTime());
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return 'Vừa đăng nhập';
-  if (mins < 60) return `${mins} phút chưa đăng nhập`;
+  if (mins < 1) return 'Vừa hoạt động';
+  if (mins < 60) return `Hoạt động ${mins} phút trước`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} giờ chưa đăng nhập`;
+  if (hours < 24) return `Hoạt động ${hours} giờ trước`;
   const days = Math.floor(hours / 24);
-  return `${days} ngày chưa đăng nhập`;
+  return `Hoạt động ${days} ngày trước`;
 };
 
 export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
@@ -55,11 +55,11 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
               background: '#10b981',
             }}
           />
-          Đang sử dụng
+          Đang hoạt động
         </span>
         {isValidDate && parsedDate && (
           <span style={{ fontSize: '11px', color: '#64748b' }}>
-            Đăng nhập: {formatExactDateTime(parsedDate)}
+            Truy cập lúc: {formatExactDateTime(parsedDate)}
           </span>
         )}
       </div>
@@ -69,18 +69,39 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
   if (!isValidDate || !parsedDate) {
     return (
       <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 500 }}>
-        Chưa từng đăng nhập
+        Chưa từng hoạt động
       </span>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-      <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-        {formatRelativeOffline(parsedDate)}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          padding: '2px 8px',
+          borderRadius: '999px',
+          background: '#f1f5f9',
+          color: '#475569',
+          fontSize: '11.5px',
+          fontWeight: 600,
+          width: 'fit-content',
+        }}
+      >
+        <span
+          style={{
+            width: '7px',
+            height: '7px',
+            borderRadius: '50%',
+            background: '#94a3b8',
+          }}
+        />
+        Đã off • {formatRelativeOffline(parsedDate)}
       </span>
       <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-        Lần cuối: {formatExactDateTime(parsedDate)}
+        Hoạt động gần nhất: {formatExactDateTime(parsedDate)}
       </span>
     </div>
   );

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api/apiClient';
+import { getSocket, joinAdminRoom } from '../../api/socketClient';
 import { StatusBadge } from '../../components/StatusBadge';
 import { UserActivityBadge } from '../../components/UserActivityBadge';
 import { Modal } from '../../components/Modal';
@@ -164,6 +165,37 @@ export const AdminUsers: React.FC = () => {
   useEffect(() => {
     fetchUsers();
   }, [page, search, roleFilter, statusFilter]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    joinAdminRoom();
+
+    const handleActivityChanged = (payload: {
+      maTaiKhoan: number;
+      isOnline: boolean;
+      lanDangNhapCuoi?: string;
+    }) => {
+      if (!payload?.maTaiKhoan) return;
+      setData((prev: any) => ({
+        ...prev,
+        items: (prev.items || []).map((u: any) =>
+          Number(u.maTaiKhoan) === Number(payload.maTaiKhoan)
+            ? {
+                ...u,
+                isOnline: payload.isOnline,
+                lanDangNhapCuoi: payload.lanDangNhapCuoi || u.lanDangNhapCuoi,
+              }
+            : u
+        ),
+      }));
+    };
+
+    socket.on('user:activity_changed', handleActivityChanged);
+    return () => {
+      socket.off('user:activity_changed', handleActivityChanged);
+    };
+  }, []);
 
   // View Detailed Info with fallback safety
   const handleOpenDetail = async (u: any) => {

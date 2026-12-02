@@ -35,11 +35,14 @@ class _WelcomeViewState extends State<WelcomeView> {
                   "assets/img/welcome_top_shape.png",
                   width: media.width,
                 ),
-                Image.asset(
-                  "assets/img/app_logo.png",
-                  width: media.width * 0.55,
-                  height: media.width * 0.55,
-                  fit: BoxFit.contain,
+                Positioned(
+                  bottom: media.width * 0.055,
+                  child: Image.asset(
+                    "assets/img/commuter_scooter_logo.png",
+                    width: media.width * 0.44,
+                    height: media.width * 0.44,
+                    fit: BoxFit.contain,
+                  ),
                 ),
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 10,
@@ -48,8 +51,39 @@ class _WelcomeViewState extends State<WelcomeView> {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+            RichText(
+              text: TextSpan(
+                style: const TextStyle(
+                  fontFamily: "Metropolis",
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+                children: [
+                  TextSpan(
+                    text: "Food",
+                    style: TextStyle(color: TColor.primary),
+                  ),
+                  TextSpan(
+                    text: "Route",
+                    style: TextStyle(color: TColor.primaryTextOf(context)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              "SMART STOP & GO",
+              style: TextStyle(
+                color: TColor.secondaryTextOf(context),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 3.2,
+              ),
+            ),
             SizedBox(
-              height: media.width * 0.08,
+              height: media.width * 0.035,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -66,7 +100,7 @@ class _WelcomeViewState extends State<WelcomeView> {
               ),
             ),
             SizedBox(
-              height: media.width * 0.08,
+              height: media.width * 0.05,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 25),
@@ -83,7 +117,7 @@ class _WelcomeViewState extends State<WelcomeView> {
               ),
             ),
             const SizedBox(
-              height: 16,
+              height: 12,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 25),
@@ -101,7 +135,7 @@ class _WelcomeViewState extends State<WelcomeView> {
               ),
             ),
             const SizedBox(
-              height: 16,
+              height: 12,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 25),

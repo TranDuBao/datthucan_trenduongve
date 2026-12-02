@@ -7,6 +7,7 @@ import { CuaHangModel } from '../models/cua_hang_model';
 import { DonHangModel } from '../models/don_hang_model';
 import { DatBanModel } from '../models/dat_ban_model';
 import { KhachHangModel } from '../models/khach_hang_model';
+import { TaiKhoanModel } from '../models/tai_khoan_model';
 import { SupportTicketModel } from '../models/support_ticket_model';
 import { CuocTroChuyenModel } from '../models/cuoc_tro_chuyen_model';
 import { TokenBlacklistService } from './token_blacklist_service';
@@ -23,6 +24,7 @@ export const REALTIME_EVENTS = {
   VOUCHER_UPDATED: 'voucher:updated',
   STORE_PROFILE_UPDATED: 'restaurant:profile_updated',
   RATING_UPDATED: 'rating:updated',
+  USER_ACTIVITY_CHANGED: 'user:activity_changed',
   REVIEW_CREATED: 'review:created',
   REVIEW_UPDATED: 'review:updated',
   REVIEW_VISIBILITY_CHANGED: 'review:visibility_changed',
@@ -111,11 +113,24 @@ export class RealtimeService {
       const userSub = Number(user.sub);
       if (userSub > 0) {
         let set = this.onlineUserSockets.get(userSub);
+        const wasOffline = !set || set.size === 0;
         if (!set) {
           set = new Set<string>();
           this.onlineUserSockets.set(userSub, set);
         }
         set.add(socket.id);
+
+        if (wasOffline) {
+          const now = new Date();
+          AppDataSource.getRepository(TaiKhoanModel)
+            .update({ maTaiKhoan: userSub }, { lanDangNhapCuoi: now })
+            .catch((e) => console.warn('[RealtimeService] update lanDangNhapCuoi on connect:', e?.message));
+          this.io?.to('admin').emit(REALTIME_EVENTS.USER_ACTIVITY_CHANGED, {
+            maTaiKhoan: userSub,
+            isOnline: true,
+            lanDangNhapCuoi: now.toISOString(),
+          });
+        }
       }
       // Auto join personal account room by account ID (maTaiKhoan)
       socket.join(`account:${userSub}`);
@@ -278,6 +293,15 @@ export class RealtimeService {
             set.delete(socket.id);
             if (set.size === 0) {
               this.onlineUserSockets.delete(userSub);
+              const now = new Date();
+              AppDataSource.getRepository(TaiKhoanModel)
+                .update({ maTaiKhoan: userSub }, { lanDangNhapCuoi: now })
+                .catch((e) => console.warn('[RealtimeService] update lanDangNhapCuoi on disconnect:', e?.message));
+              this.io?.to('admin').emit(REALTIME_EVENTS.USER_ACTIVITY_CHANGED, {
+                maTaiKhoan: userSub,
+                isOnline: false,
+                lanDangNhapCuoi: now.toISOString(),
+              });
             }
           }
         }
