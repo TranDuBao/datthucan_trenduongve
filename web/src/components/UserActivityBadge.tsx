@@ -5,22 +5,22 @@ interface UserActivityBadgeProps {
   lastLoginAt?: string | Date | null;
 }
 
-const formatExactDateTime = (date: Date): string => {
+const formatCompactDateTime = (date: Date): string => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(
-    date.getHours()
-  )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${pad(date.getHours())}:${pad(date.getMinutes())} ${pad(date.getDate())}/${pad(
+    date.getMonth() + 1
+  )}/${date.getFullYear()}`;
 };
 
 const formatRelativeOffline = (date: Date): string => {
   const diffMs = Math.max(0, Date.now() - date.getTime());
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return 'Vừa hoạt động';
-  if (mins < 60) return `Hoạt động ${mins} phút trước`;
+  if (mins < 1) return 'Vừa xong';
+  if (mins < 60) return `${mins} phút trước`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `Hoạt động ${hours} giờ trước`;
+  if (hours < 24) return `${hours} giờ trước`;
   const days = Math.floor(hours / 24);
-  return `Hoạt động ${days} ngày trước`;
+  return `${days} ngày trước`;
 };
 
 export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
@@ -32,7 +32,7 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
 
   if (isOnline) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', whiteSpace: 'nowrap' }}>
         <span
           style={{
             display: 'inline-flex',
@@ -45,6 +45,7 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
             fontSize: '11.5px',
             fontWeight: 700,
             width: 'fit-content',
+            whiteSpace: 'nowrap',
           }}
         >
           <span
@@ -58,8 +59,8 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
           Đang hoạt động
         </span>
         {isValidDate && parsedDate && (
-          <span style={{ fontSize: '11px', color: '#64748b' }}>
-            Truy cập lúc: {formatExactDateTime(parsedDate)}
+          <span style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap' }}>
+            Lúc {formatCompactDateTime(parsedDate)}
           </span>
         )}
       </div>
@@ -68,14 +69,14 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
 
   if (!isValidDate || !parsedDate) {
     return (
-      <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 500 }}>
-        Chưa từng hoạt động
+      <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 500, whiteSpace: 'nowrap' }}>
+        Chưa hoạt động
       </span>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', whiteSpace: 'nowrap' }}>
       <span
         style={{
           display: 'inline-flex',
@@ -88,6 +89,7 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
           fontSize: '11.5px',
           fontWeight: 600,
           width: 'fit-content',
+          whiteSpace: 'nowrap',
         }}
       >
         <span
@@ -98,12 +100,11 @@ export const UserActivityBadge: React.FC<UserActivityBadgeProps> = ({
             background: '#94a3b8',
           }}
         />
-        Đã off • {formatRelativeOffline(parsedDate)}
+        Off • {formatRelativeOffline(parsedDate)}
       </span>
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-        Hoạt động gần nhất: {formatExactDateTime(parsedDate)}
+      <span style={{ fontSize: '11px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+        {formatCompactDateTime(parsedDate)}
       </span>
     </div>
   );
 };
-

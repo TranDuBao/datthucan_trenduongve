@@ -459,16 +459,16 @@ export const AdminUsers: React.FC = () => {
 
   const formatLockStatus = (u: any) => {
     if (u.trangThai === 'HOAT_DONG') {
-      return <span className="badge badge-success">● Đang Hoạt Động</span>;
+      return <span className="badge badge-success" style={{ whiteSpace: 'nowrap' }}>● Hoạt Động</span>;
     }
     if (u.trangThai === 'KHOA_VINH_VIEN') {
-      return <span className="badge badge-danger"><Lock size={12} style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: '4px' }} /> Khóa Vĩnh Viễn</span>;
+      return <span className="badge badge-danger" style={{ whiteSpace: 'nowrap' }}><Lock size={12} style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: '4px' }} /> Khóa Vĩnh Viễn</span>;
     }
     if (u.trangThai === 'KHOA_TAM_THOI' || u.khoaDenNgay) {
       const dateStr = u.khoaDenNgay ? new Date(u.khoaDenNgay).toLocaleDateString('vi-VN') : '';
-      return <span className="badge badge-warning"><Clock size={12} style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: '4px' }} /> Khóa đến {dateStr || 'tạm thời'}</span>;
+      return <span className="badge badge-warning" style={{ whiteSpace: 'nowrap' }}><Clock size={12} style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: '4px' }} /> Khóa đến {dateStr || 'tạm thời'}</span>;
     }
-    return <span className="badge badge-warning">{u.trangThai}</span>;
+    return <span className="badge badge-warning" style={{ whiteSpace: 'nowrap' }}>{u.trangThai}</span>;
   };
 
   const allItems = data.items || [];
@@ -598,30 +598,34 @@ export const AdminUsers: React.FC = () => {
         ) : filteredUsers.length === 0 ? (
           <div className="empty-state">Không tìm thấy người dùng nào thuộc nhóm này</div>
         ) : (
+          <div style={{ overflowX: 'auto' }}>
           <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '60px', textAlign: 'center' }}>STT</th>
+                <th style={{ width: '52px', textAlign: 'center' }}>STT</th>
                 <th>Người Dùng</th>
-                <th>Họ & Tên</th>
-                <th>Email / Số Điện Thoại</th>
-                <th>Vai Trò</th>
-                <th>Hạng TV</th>
-                <th>Hoạt Động & Đăng Nhập</th>
-                <th>Trạng Thái</th>
-                <th style={{ textAlign: 'right' }}>Hành Động</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Vai Trò</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Hạng TV</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Hoạt Động</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Trạng Thái</th>
+                <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Hành Động</th>
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((u: any, index: number) => (
+              {filteredUsers.map((u: any, index: number) => {
+                const displayName =
+                  u.khachHang?.hoTen || u.cuaHang?.tenQuan || u.cuaHang?.hoTenChuQuan || u.tenDangNhap;
+                const contactEmail = u.khachHang?.email || u.tenDangNhap;
+                const phone = u.khachHang?.sdt || u.cuaHang?.sdt;
+                return (
                 <tr key={u.maTaiKhoan} style={{ cursor: 'pointer' }} onClick={() => handleOpenDetail(u)}>
                   <td style={{ textAlign: 'center', fontWeight: 600, color: '#64748b' }}>{index + 1}</td>
-                  <td>
+                  <td style={{ minWidth: '230px', maxWidth: '300px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <div
                         style={{
-                          width: '36px',
-                          height: '36px',
+                          width: '38px',
+                          height: '38px',
                           borderRadius: '50%',
                           background: '#e2e8f0',
                           overflow: 'hidden',
@@ -630,6 +634,7 @@ export const AdminUsers: React.FC = () => {
                           justifyContent: 'center',
                           fontWeight: 700,
                           color: '#475569',
+                          flexShrink: 0,
                         }}
                       >
                         {isValidImageUrl(u.khachHang?.avatar || u.cuaHang?.img) ? (
@@ -640,28 +645,42 @@ export const AdminUsers: React.FC = () => {
                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           />
                         ) : (
-                          (u.cuaHang?.tenQuan || u.khachHang?.hoTen || u.tenDangNhap || 'U')[0].toUpperCase()
+                          (displayName || 'U')[0].toUpperCase()
                         )}
                       </div>
-                      <div>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{u.tenDangNhap}</div>
-                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                          Tạo ngày: {u.ngayTao ? new Date(u.ngayTao).toLocaleDateString('vi-VN') : '—'}
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            color: '#0f172a',
+                            fontSize: '13.5px',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                          title={displayName}
+                        >
+                          {displayName}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '12px',
+                            color: '#64748b',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                          title={`${contactEmail}${phone ? ` • ${phone}` : ''}`}
+                        >
+                          {contactEmail}{phone ? ` • ${phone}` : ''}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td style={{ fontWeight: 500 }}>
-                    {u.khachHang?.hoTen || u.cuaHang?.tenQuan || u.cuaHang?.hoTenChuQuan || <span style={{ color: '#94a3b8' }}>Chưa cập nhật</span>}
-                  </td>
-                  <td>
-                    <div style={{ fontSize: '13px' }}>{u.khachHang?.email || u.tenDangNhap}</div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>{u.khachHang?.sdt || u.cuaHang?.sdt || '—'}</div>
-                  </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <StatusBadge status={u.loaiTaiKhoan} />
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     {u.loaiTaiKhoan === 'KHACH_HANG' && u.khachHang?.maKhachHang ? (() => {
                       const info = tierMap[Number(u.khachHang.maKhachHang)];
                       const tier = info?.hangThanhVien || 'DONG';
@@ -685,6 +704,7 @@ export const AdminUsers: React.FC = () => {
                             fontWeight: 700,
                             backgroundColor: m.bg,
                             color: m.color,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           <span>{m.emoji}</span>
@@ -695,12 +715,12 @@ export const AdminUsers: React.FC = () => {
                       <span style={{ color: '#94a3b8' }}>—</span>
                     )}
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <UserActivityBadge isOnline={u.isOnline} lastLoginAt={u.lanDangNhapCuoi} />
                   </td>
-                  <td>{formatLockStatus(u)}</td>
-                  <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{formatLockStatus(u)}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                    <div style={{ display: 'inline-flex', gap: '6px', justifyContent: 'flex-end' }}>
                       <button className="btn btn-outline btn-sm" title="Chỉnh Sửa Thông Tin" onClick={() => handleOpenEdit(u)}>
                         <Edit size={14} />
                       </button>
@@ -720,9 +740,11 @@ export const AdminUsers: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
