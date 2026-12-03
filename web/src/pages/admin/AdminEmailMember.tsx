@@ -943,6 +943,7 @@ export const AdminEmailMember: React.FC = () => {
                 <tr>
                   <th style={{ width: '70px', textAlign: 'center' }}>STT</th>
                   <th>Mã Đơn</th>
+                  <th>Loại Email</th>
                   <th>Email Nhận</th>
                   <th>Trạng Thái</th>
                   <th>Chi Tiết Lỗi</th>
@@ -956,6 +957,11 @@ export const AdminEmailMember: React.FC = () => {
                       {(logPage - 1) * 20 + idx + 1}
                     </td>
                     <td style={{ fontWeight: 600 }}>{l.maDonHang ? `#DH-${l.maDonHang}` : '—'}</td>
+                    <td>
+                      <span style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '11.5px', fontWeight: 700, backgroundColor: l.loaiMail === 'REFUND_COMPLETED' ? '#e0f2fe' : '#fff7ed', color: l.loaiMail === 'REFUND_COMPLETED' ? '#0369a1' : '#c2410c', whiteSpace: 'nowrap' }}>
+                        {l.loaiMail === 'REFUND_COMPLETED' ? 'Xác nhận hoàn tiền' : 'Cảm ơn nhận hàng'}
+                      </span>
+                    </td>
                     <td>{l.email}</td>
                     <td>
                       <span

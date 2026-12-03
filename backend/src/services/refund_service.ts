@@ -9,6 +9,7 @@ import { RealtimeService } from './realtime_service';
 import { NotificationService } from './notification_service';
 import { OrderService, normalizeOrderStatus } from './order_service';
 import { PayOSService } from './payos_service';
+import { MemberPointsService } from './member_points_service';
 
 export interface CancelAndRefundParams {
   maDonHang: number;
@@ -379,6 +380,24 @@ export class RefundService {
       } catch (refundNotifErr) {
         console.error('[RefundService] Failed to send refund notification:', refundNotifErr);
       }
+    }
+
+    // Tự động gửi email xác nhận hoàn tiền khi quán gửi biên lai (WAITING_CUSTOMER) hoặc hoàn tất (REFUNDED)
+    if (
+      (newStatus === RefundStatus.WAITING_CUSTOMER || newStatus === RefundStatus.REFUNDED) &&
+      order &&
+      maKhachHang
+    ) {
+      MemberPointsService.getInstance()
+        .sendRefundCompletedEmail({
+          maDonHang: refund.maDonHang,
+          maKhachHang,
+          maQuan,
+          soTienHoan: Number(refund.soTienHoan || 0),
+          phuongThucHoan: refund.phuongThucHoan || 'Chuyển khoản ngân hàng',
+          diemDaHoan: Number(order.diemSuDung || 0),
+        })
+        .catch((e: any) => console.error('[RefundService] sendRefundCompletedEmail error:', e?.message));
     }
 
     return refund;

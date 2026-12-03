@@ -1,4 +1,4 @@
-import { EntityManager } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
 import { AppDataSource } from '../config/database';
 import { KhachHangDiemModel, MemberTier } from '../models/khach_hang_diem_model';
 import { EmailLogModel } from '../models/email_log_model';
@@ -409,6 +409,104 @@ export class MemberPointsService {
     }
   }
 
+  private async getOrderItemsSummary(maDonHang: number): Promise<string> {
+    const itemRows = await AppDataSource.query<{ tenmonan: string; soluong: number }[]>(
+      `SELECT tenmonan, soluong FROM chitietdonhang WHERE madonhang = $1 ORDER BY machitietdon ASC`,
+      [maDonHang]
+    ).catch(() => []);
+    if (itemRows.length === 0) return `#${maDonHang}`;
+    const formatted = itemRows.map((r) => `${r.tenmonan} (x${r.soluong ?? 1})`);
+    return formatted.length <= 3
+      ? formatted.join(', ')
+      : `${formatted.slice(0, 2).join(', ')} và ${formatted.length - 2} món khác`;
+  }
+
+  /**
+   * Tự động gửi email xác nhận hoàn tiền khi quán/admin chuyển khoản hoàn tiền cho khách.
+   * Idempotent theo maDonHang (loaiMail = 'REFUND_COMPLETED').
+   */
+  async sendRefundCompletedEmail(params: {
+    maDonHang: number;
+    maKhachHang: number;
+    maQuan?: number;
+    soTienHoan: number;
+    phuongThucHoan?: string;
+    diemDaHoan?: number;
+  }): Promise<void> {
+    try {
+      const { maDonHang, maKhachHang, maQuan, soTienHoan, phuongThucHoan, diemDaHoan } = params;
+      if (!maDonHang || !maKhachHang) return;
+
+      const alreadySent = await this.emailLogRepo.findOne({
+        where: { maDonHang, loaiMail: 'REFUND_COMPLETED' },
+      });
+      if (alreadySent) return;
+
+      const kh = await this.khachHangRepo.findOne({ where: { maKhachHang } });
+      const toEmail = kh?.email?.trim() ?? '';
+      if (!toEmail) return;
+
+      const store = maQuan ? await this.storeRepo.findOne({ where: { maQuan } }) : null;
+      const tenQuan = store?.tenQuan ?? 'FoodRoute';
+      const tenSanPham = await this.getOrderItemsSummary(maDonHang);
+      const amountText = FormatUtils.formatVND(soTienHoan);
+      const methodText = phuongThucHoan || 'Tài khoản ngân hàng';
+
+      const subject = `[FoodRoute] Xác nhận hoàn tiền đơn ${tenSanPham} (${amountText})`;
+      const pointsHtml =
+        diemDaHoan && diemDaHoan > 0
+          ? `<div style="margin-top:8px;font-size:13px;color:#059669;font-weight:600;">✓ Đã hoàn trả lại <strong>${diemDaHoan} điểm</strong> thành viên vào ví của bạn.</div>`
+          : '';
+
+      const html = `<div style="font-family:'Segoe UI',Tahoma,sans-serif;max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+  <div style="background:linear-gradient(135deg,#FF4200 0%,#FF5714 50%,#FF6D22 100%);padding:26px 24px;color:#fff;">
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+      <tr>
+        <td align="left" valign="middle">
+          <div style="font-size:28px;font-weight:900;letter-spacing:-0.5px;line-height:1.1;margin:0;color:#fff;">FoodRoute<span style="color:#FFD54F;">.</span></div>
+          <div style="margin-top:6px;font-size:13px;font-weight:500;opacity:0.95;line-height:1.4;color:#fff;">Món ngon dọc đường đi, Đặt món trước, ghé là có.</div>
+        </td>
+        <td align="right" valign="middle" width="120" style="width:120px;">
+          <div style="display:inline-block;background:rgba(255,255,255,0.18);border-radius:50%;padding:6px;">
+            <img src="https://res.cloudinary.com/qla1kfvo/image/upload/w_220,f_png,q_auto/v1794970961/foodroute/branding/commuter_scooter_email.png" alt="FoodRoute" width="96" height="100" style="display:block;width:96px;max-width:96px;height:auto;border:0;outline:none;text-decoration:none;" />
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <div style="padding:28px 24px;">
+    <h2 style="margin:0 0 10px;font-size:20px;color:#0f172a;">Thông báo hoàn tiền từ ${tenQuan} 💸</h2>
+    <p style="font-size:14px;color:#475569;margin:0 0 16px;">Xin chào <strong>${kh?.hoTen ?? 'bạn'}</strong>, yêu cầu hoàn tiền cho đơn <strong>${tenSanPham}</strong> (#${maDonHang}) đã được cửa hàng xử lý chuyển khoản.</p>
+    <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px;margin-bottom:20px;">
+      <div style="font-size:13px;color:#065f46;font-weight:700;margin-bottom:6px;">💳 Số tiền đã hoàn</div>
+      <div style="font-size:24px;font-weight:900;color:#059669;">${amountText}</div>
+      <div style="font-size:13px;color:#475569;margin-top:6px;">Phương thức: <strong>${methodText}</strong></div>
+      ${pointsHtml}
+    </div>
+    <p style="font-size:13px;color:#64748b;">Vui lòng kiểm tra tài khoản của bạn. Hẹn gặp lại bạn trên hành trình tiếp theo! 🛵</p>
+  </div>
+  <div style="background:#f1f5f9;padding:14px 24px;text-align:center;font-size:12px;color:#94a3b8;">
+    Đây là email tự động từ FoodRoute. Vui lòng không trả lời thư này.<br>
+    Cần trợ giúp? Liên hệ hotline: <strong>1900 6868</strong>
+  </div>
+</div>`;
+
+      const result = await EmailService.getInstance().sendGenericEmail({ toEmail, subject, htmlContent: html });
+      await this.emailLogRepo.save(
+        this.emailLogRepo.create({
+          maDonHang,
+          maKhachHang,
+          email: toEmail,
+          loaiMail: 'REFUND_COMPLETED',
+          trangThai: result.success ? 'SUCCESS' : 'FAILED',
+          errorMessage: result.success ? undefined : result.message,
+        })
+      );
+    } catch (err: any) {
+      console.error('[MemberPoints] sendRefundCompletedEmail error:', err?.message ?? err);
+    }
+  }
+
   // ── Admin: Stats ──────────────────────────────────────────────────────────
 
   async getEmailStats(): Promise<{
@@ -417,13 +515,14 @@ export class MemberPointsService {
     failed: number;
     todayTotal: number;
   }> {
+    const emailTypes = ['THANK_YOU', 'REFUND_COMPLETED'];
     const [total, success, failed, todayTotal] = await Promise.all([
-      this.emailLogRepo.count({ where: { loaiMail: 'THANK_YOU' } }),
-      this.emailLogRepo.count({ where: { loaiMail: 'THANK_YOU', trangThai: 'SUCCESS' } }),
-      this.emailLogRepo.count({ where: { loaiMail: 'THANK_YOU', trangThai: 'FAILED' } }),
+      this.emailLogRepo.count({ where: { loaiMail: In(emailTypes) } }),
+      this.emailLogRepo.count({ where: { loaiMail: In(emailTypes), trangThai: 'SUCCESS' } }),
+      this.emailLogRepo.count({ where: { loaiMail: In(emailTypes), trangThai: 'FAILED' } }),
       AppDataSource.query<{ cnt: string }[]>(`
         SELECT COUNT(*) as cnt FROM email_log
-        WHERE loaimail = 'THANK_YOU'
+        WHERE loaimail IN ('THANK_YOU', 'REFUND_COMPLETED')
           AND "sentAt" >= CURRENT_DATE
       `).then((r) => Number(r[0]?.cnt ?? 0)),
     ]);
@@ -440,7 +539,7 @@ export class MemberPointsService {
     const limit = params.limit ?? 20;
     const offset = (page - 1) * limit;
 
-    const where: Record<string, any> = { loaiMail: 'THANK_YOU' };
+    const where: Record<string, any> = { loaiMail: In(['THANK_YOU', 'REFUND_COMPLETED']) };
     if (params.trangThai) where.trangThai = params.trangThai;
 
     const [logs, total] = await this.emailLogRepo.findAndCount({
