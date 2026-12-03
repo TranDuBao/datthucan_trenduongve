@@ -407,24 +407,22 @@ export const AdminRestaurants: React.FC = () => {
         ) : filteredStores.length === 0 ? (
           <div className="empty-state">Không có nhà hàng nào khớp với điều kiện lọc</div>
         ) : (
-          <div className="table-responsive">
+          <div className="table-responsive" style={{ overflowX: 'auto' }}>
             <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '60px', textAlign: 'center' }}>STT</th>
-                <th>Hình Ảnh</th>
-                <th>Tên Nhà Hàng</th>
-                <th>Loại Hình Quán</th>
-                <th>Địa Chỉ</th>
-                <th>Số Điện Thoại</th>
-                <th>Hoạt Động Chủ Quán</th>
-                <th>Trạng Thái</th>
-                <th>Thao Tác</th>
+                <th style={{ width: '52px', textAlign: 'center' }}>STT</th>
+                <th>Nhà Hàng</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Loại Hình</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Hoạt Động</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Trạng Thái</th>
+                <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Thao Tác</th>
               </tr>
             </thead>
             <tbody>
               {filteredStores.map((s: any, idx: number) => {
                 const deleted = isDeletedStore(s);
+                const subLine = [s.sdt, s.diaChi].filter(Boolean).join(' • ');
                 return (
                   <tr
                     key={s.maQuan}
@@ -439,24 +437,54 @@ export const AdminRestaurants: React.FC = () => {
                     title={deleted ? 'Nhà hàng đã xóa mềm (Hoàn toàn ẩn trên App Khách Hàng)' : 'Click để xem chi tiết thực đơn & thống kê'}
                   >
                     <td style={{ textAlign: 'center', fontWeight: 600, color: deleted ? '#94a3b8' : '#64748b' }}>{idx + 1}</td>
-                    <td>
-                      <img
-                        src={getImageUrl(s.img, DEFAULT_IMAGE_PLACEHOLDER)}
-                        alt=""
-                        onError={handleImageError}
-                        style={{
-                          width: '40px',
-                          height: '40px',
-                          borderRadius: '8px',
-                          objectFit: 'cover',
-                          filter: deleted ? 'grayscale(80%)' : 'none',
-                        }}
-                      />
+                    <td style={{ minWidth: '250px', maxWidth: '360px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <img
+                          src={getImageUrl(s.img, DEFAULT_IMAGE_PLACEHOLDER)}
+                          alt={s.tenQuan || 'Restaurant'}
+                          onError={handleImageError}
+                          style={{
+                            width: '42px',
+                            height: '42px',
+                            borderRadius: '10px',
+                            objectFit: 'cover',
+                            flexShrink: 0,
+                            border: '1px solid #e2e8f0',
+                            filter: deleted ? 'grayscale(80%)' : 'none',
+                          }}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontWeight: 700,
+                              fontSize: '13.5px',
+                              color: deleted ? '#64748b' : '#0f172a',
+                              textDecoration: deleted ? 'line-through' : 'none',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title={s.tenQuan}
+                          >
+                            {s.tenQuan}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '12px',
+                              color: deleted ? '#94a3b8' : '#64748b',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              marginTop: '2px',
+                            }}
+                            title={subLine}
+                          >
+                            {subLine || 'Chưa cập nhật địa chỉ'}
+                          </div>
+                        </div>
+                      </div>
                     </td>
-                    <td style={{ fontWeight: 700, color: deleted ? '#64748b' : '#0f172a', textDecoration: deleted ? 'line-through' : 'none' }}>
-                      {s.tenQuan}
-                    </td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <span
                         style={{
                           padding: '3px 10px',
@@ -473,20 +501,18 @@ export const AdminRestaurants: React.FC = () => {
                         {s.danhMuc || 'Chưa phân loại'}
                       </span>
                     </td>
-                    <td style={{ maxWidth: '240px', color: deleted ? '#94a3b8' : '#475569' }}>{s.diaChi}</td>
-                    <td style={{ color: deleted ? '#94a3b8' : '#475569' }}>{s.sdt || 'Chưa có'}</td>
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <UserActivityBadge
                         isOnline={s.isOnline ?? s.taiKhoanLienKet?.isOnline}
                         lastLoginAt={s.lanDangNhapCuoi ?? s.taiKhoanLienKet?.lanDangNhapCuoi}
                       />
                     </td>
-                    <td><StatusBadge status={s.trangThai} /></td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}><StatusBadge status={s.trangThai} /></td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                      <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
                         <button
                           className="btn btn-outline btn-sm"
-                          style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '4px 10px' }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', padding: '5px 10px', whiteSpace: 'nowrap' }}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleOpenEdit(s);
@@ -502,12 +528,13 @@ export const AdminRestaurants: React.FC = () => {
                               background: '#16a34a',
                               color: '#fff',
                               border: 'none',
-                              display: 'flex',
+                              display: 'inline-flex',
                               alignItems: 'center',
                               gap: '4px',
                               fontSize: '12px',
-                              padding: '4px 10px',
+                              padding: '5px 10px',
                               borderRadius: '6px',
+                              whiteSpace: 'nowrap',
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -523,13 +550,14 @@ export const AdminRestaurants: React.FC = () => {
                               background: '#fff1f2',
                               color: '#e11d48',
                               border: '1px solid #fecdd3',
-                              display: 'flex',
+                              display: 'inline-flex',
                               alignItems: 'center',
                               gap: '4px',
                               fontSize: '12px',
-                              padding: '4px 10px',
+                              padding: '5px 10px',
                               borderRadius: '6px',
                               fontWeight: 600,
+                              whiteSpace: 'nowrap',
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
