@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { apiFetch, API_BASE_URL } from '../../api/apiClient';
+import { apiFetch } from '../../api/apiClient';
 import { BrandedAppQrCode } from '../../components/BrandedAppQrCode';
 import { getSocket, joinAdminRoom } from '../../api/socketClient';
 import {
@@ -107,14 +107,18 @@ export const AdminDashboard: React.FC = () => {
   });
   const [copySuccess, setCopySuccess] = useState<boolean>(false);
 
-  const fetchAppStats = () => {
+  const fetchAppStats = (forceGithub: boolean = false) => {
     const handleStats = (data: any) => {
       if (!data) return;
       const count = Number(data.apkDownloadCount ?? data.totalDownloads ?? 0);
       setAppStats((prev: any) => {
         const prevCount = Number(prev?.apkDownloadCount ?? prev?.totalDownloads ?? 0);
-        if (count === 0 && prevCount > 0) return prev;
-        const merged = { ...prev, ...data, totalDownloads: Math.max(count, prevCount), apkDownloadCount: Math.max(count, prevCount) };
+        const merged = {
+          ...prev,
+          ...data,
+          totalDownloads: Math.max(count, prevCount),
+          apkDownloadCount: Math.max(count, prevCount),
+        };
         if (merged.apkName === 'FoodRoute_v1.0.apk') {
           merged.apkName = 'FoodRoute_v1.1.apk';
           merged.downloadUrl = merged.downloadUrl?.replace('FoodRoute_v1.0.apk', 'FoodRoute_v1.1.apk');
@@ -126,39 +130,65 @@ export const AdminDashboard: React.FC = () => {
       });
     };
 
-    apiFetch<any>('/admin/app-stats')
-      .then((res) => {
-        if (res.data) handleStats(res.data);
-      })
-      .catch(() => {
-        fetch('https://api.github.com/repos/TranDuBao/datthucan_trenduongve/releases')
-          .then((r) => r.json())
-          .then((releases) => {
-            if (Array.isArray(releases) && releases.length > 0) {
-              const rel = releases[0];
-              const apk = rel.assets?.find((a: any) => a.name.endsWith('.apk'));
-              const dlCount = rel.assets?.reduce((sum: number, a: any) => sum + (a.download_count || 0), 0) || 0;
-              handleStats({
-                totalDownloads: dlCount,
-                version: rel.tag_name || 'v1.0.0',
-                releaseName: rel.name || 'FoodRoute App v1.0.0',
-                publishedAt: rel.published_at,
-                apkName: apk?.name || 'FoodRoute_v1.1.apk',
-                apkSize: apk?.size || 73503258,
-                apkDownloadCount: apk?.download_count || dlCount,
-                downloadUrl: apk?.browser_download_url || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk',
-                releaseUrl: rel.html_url || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/tag/v1.0.0',
-              });
+    const fetchFromGithubDirect = () =>
+      fetch('https://api.github.com/repos/TranDuBao/datthucan_trenduongve/releases')
+        .then((r) => {
+          if (!r.ok) throw new Error(`GitHub ${r.status}`);
+          return r.json();
+        })
+        .then((releases) => {
+          if (Array.isArray(releases) && releases.length > 0) {
+            // Find the newest release containing an .apk asset
+            let targetRel = releases[0];
+            let apk: any = null;
+            let totalDl = 0;
+            for (const rel of releases) {
+              const found = rel.assets?.find((a: any) => a.name?.endsWith('.apk'));
+              if (rel.assets) {
+                totalDl += rel.assets.reduce((sum: number, a: any) => sum + (a.download_count || 0), 0);
+              }
+              if (found && !apk) {
+                apk = found;
+                targetRel = rel;
+              }
             }
-          })
-          .catch(console.error);
-      });
+            handleStats({
+              totalDownloads: totalDl,
+              version: targetRel.tag_name || 'v1.0.0',
+              releaseName: targetRel.name || 'FoodRoute App',
+              publishedAt: targetRel.published_at,
+              apkName: apk?.name || 'FoodRoute_v1.1.apk',
+              apkSize: apk?.size || 73503258,
+              apkDownloadCount: totalDl || apk?.download_count || 0,
+              downloadUrl:
+                apk?.browser_download_url ||
+                'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk',
+              releaseUrl:
+                targetRel.html_url || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/tag/v1.0.0',
+            });
+          }
+        });
+
+    if (forceGithub) {
+      fetchFromGithubDirect().catch(console.error);
+      return;
+    }
+
+    fetchFromGithubDirect().catch(() => {
+      apiFetch<any>('/admin/app-stats')
+        .then((res) => {
+          if (res.data) handleStats(res.data);
+        })
+        .catch(console.error);
+    });
   };
 
-  const stableApkDownloadUrl = `${API_BASE_URL}/system/download-apk`;
+  const githubApkDownloadUrl =
+    appStats?.downloadUrl?.replace('FoodRoute_v1.0.apk', 'FoodRoute_v1.1.apk') ||
+    'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk';
 
   const handleCopyDownloadLink = () => {
-    navigator.clipboard.writeText(stableApkDownloadUrl).then(() => {
+    navigator.clipboard.writeText(githubApkDownloadUrl).then(() => {
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 3000);
     });
@@ -543,7 +573,7 @@ export const AdminDashboard: React.FC = () => {
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <BrandedAppQrCode
-              downloadUrl={stableApkDownloadUrl}
+              downloadUrl={githubApkDownloadUrl}
               version={appStats?.version}
               apkName={appStats?.apkName}
             />
@@ -570,7 +600,7 @@ export const AdminDashboard: React.FC = () => {
             </button>
 
             <a
-              href={appStats?.downloadUrl?.replace('FoodRoute_v1.0.apk', 'FoodRoute_v1.1.apk') || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk'}
+              href={githubApkDownloadUrl}
               target="_blank"
               rel="noreferrer"
               style={{
@@ -592,7 +622,7 @@ export const AdminDashboard: React.FC = () => {
             </a>
 
             <button
-              onClick={fetchAppStats}
+              onClick={() => fetchAppStats(true)}
               style={{
                 background: 'rgba(255,255,255,0.08)',
                 border: '1px solid rgba(255,255,255,0.15)',
