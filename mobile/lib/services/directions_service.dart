@@ -103,7 +103,7 @@ class DirectionsService {
       }
 
       final uri = Uri.parse(
-        'http://router.project-osrm.org/route/v1/driving/$coordStr?overview=full&geometries=geojson&steps=true',
+        'https://router.project-osrm.org/route/v1/driving/$coordStr?overview=full&geometries=geojson&steps=true',
       );
 
       debugPrint('[DirectionsService] [Info] OSRM Routing Fallback: $coordStr');

@@ -479,6 +479,7 @@ export class RestaurantService {
 
 function removeVietnameseTones(str: string): string {
   if (!str) return '';
+  str = str.normalize('NFC');
   str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, 'a');
   str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, 'e');
   str = str.replace(/ì|í|ị|ỉ|ĩ/g, 'i');
@@ -499,24 +500,25 @@ function removeVietnameseTones(str: string): string {
 }
 
 function hasVietnameseDiacritics(str: string): boolean {
-  return str !== removeVietnameseTones(str);
+  const normalized = (str || '').normalize('NFC');
+  return normalized !== removeVietnameseTones(normalized);
 }
 
 function matchFoodQuery(targetText: string, query: string): boolean {
-  const q = (query || '').trim().toLowerCase();
+  const q = (query || '').normalize('NFC').trim().toLowerCase();
   if (!q) return false;
 
-  const targetLower = (targetText || '').toLowerCase();
+  const targetLower = (targetText || '').normalize('NFC').toLowerCase();
   if (!targetLower) return false;
 
   // 1. If user typed WITH diacritics (e.g. 'phở', 'bún bò', 'cơm tấm', 'bánh mì')
   if (hasVietnameseDiacritics(q)) {
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|[\\s,.-])${escaped}([\\s,.-]|$)`, 'i');
+    const regex = new RegExp(`(^|[\\s,.\\-\\/():!+])${escaped}([\\s,.\\-\\/():!+]|$)`, 'i');
     return regex.test(targetLower);
   }
 
-  // 2. User typed WITHOUT diacritics (e.g. 'pho', 'bun', 'com', 'banh mi')
+  // 2. User typed WITHOUT diacritics (e.g. 'pho', 'bun', 'com', 'banh mi', 'tra')
   const qNoTone = removeVietnameseTones(q);
   const targetNoTone = removeVietnameseTones(targetLower);
 
@@ -534,22 +536,27 @@ function matchFoodQuery(targetText: string, query: string): boolean {
   // Vietnamese culinary precision filters for unaccented keywords:
   // 'pho' -> strictly 'phở' (exclude 'phô mai', 'phố cổ', 'phố tây')
   if (cleanQNoTone === 'pho') {
-    return /(^|[\s,.-])phở([\s,.-]|$)/i.test(targetLower);
+    return /(^|[\s,.\-\/():!+])phở([\s,.\-\/():!+]|$)/i.test(targetLower);
   }
 
   // 'com' -> strictly 'cơm' (exclude 'chả cốm')
   if (cleanQNoTone === 'com') {
-    return /(^|[\s,.-])cơm([\s,.-]|$)/i.test(targetLower);
+    return /(^|[\s,.\-\/():!+])cơm([\s,.\-\/():!+]|$)/i.test(targetLower);
   }
 
   // 'bun' -> strictly 'bún'
   if (cleanQNoTone === 'bun') {
-    return /(^|[\s,.-])bún([\s,.-]|$)/i.test(targetLower);
+    return /(^|[\s,.\-\/():!+])bún([\s,.\-\/():!+]|$)/i.test(targetLower);
+  }
+
+  // 'tra' -> strictly 'trà' (exclude 'chả trả', 'kiểm tra')
+  if (cleanQNoTone === 'tra') {
+    return /(^|[\s,.\-\/():!+])trà([\s,.\-\/():!+]|$)/i.test(targetLower);
   }
 
   // 'kem' -> strictly 'kem' (exclude 'ăn kèm')
   if (cleanQNoTone === 'kem') {
-    return /(^|[\s,.-])kem([\s,.-]|$)/i.test(targetLower);
+    return /(^|[\s,.\-\/():!+])kem([\s,.\-\/():!+]|$)/i.test(targetLower);
   }
 
   return true;
@@ -601,9 +608,9 @@ function matchFoodQuery(targetText: string, query: string): boolean {
         matchingFoodsMap.set(f.maQuan, list);
       }
 
-      // Also support matching store names directly (e.g., "Bún Bò O Phượng", "Phở Hòa Pasteur")
+      // Fallback: chỉ lấy toàn bộ menu của quán trùng tên nếu quán đó CHƯA có món nào khớp trực tiếp với từ khóa
       const matchingStoreIds = validStores
-        .filter((s) => matchFoodQuery(s.tenQuan || '', cleanKw))
+        .filter((s) => !matchingFoodsMap.has(s.maQuan) && matchFoodQuery(s.tenQuan || '', cleanKw))
         .map((s) => s.maQuan);
 
       if (matchingStoreIds.length > 0) {
