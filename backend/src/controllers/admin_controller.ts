@@ -418,11 +418,11 @@ export class AdminController {
 
   private cachedAppStats: { data: any; expiry: number } | null = null;
 
-  getAppStats = async (req: Request, res: Response) => {
+  private async resolveLatestAppStats(forceRefresh: boolean = false): Promise<any> {
     try {
       const now = Date.now();
-      if (this.cachedAppStats && this.cachedAppStats.expiry > now) {
-        return res.status(200).json({ statusCode: 200, status: '1', data: this.cachedAppStats.data });
+      if (!forceRefresh && this.cachedAppStats && this.cachedAppStats.expiry > now) {
+        return this.cachedAppStats.data;
       }
 
       // Fetch from GitHub Releases API
@@ -464,9 +464,15 @@ export class AdminController {
         publishedAt: latestRelease?.published_at || new Date().toISOString(),
         apkName: apkAsset?.name || 'FoodRoute_v1.1.apk',
         apkSize: apkAsset?.size || 73503258,
-        apkDownloadCount: (apkAsset?.download_count != null && apkAsset.download_count > 0) ? apkAsset.download_count : AdminController.lastKnownStats.apkDownloadCount,
-        downloadUrl: apkAsset?.browser_download_url || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk',
-        releaseUrl: latestRelease?.html_url || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/tag/v1.0.0',
+        apkDownloadCount:
+          apkAsset?.download_count != null && apkAsset.download_count > 0
+            ? apkAsset.download_count
+            : AdminController.lastKnownStats.apkDownloadCount,
+        downloadUrl:
+          apkAsset?.browser_download_url ||
+          'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk',
+        releaseUrl:
+          latestRelease?.html_url || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/tag/v1.0.0',
       };
 
       if (payload.totalDownloads > 0) {
@@ -475,11 +481,22 @@ export class AdminController {
 
       // Cache for 3 minutes to preserve GitHub rate limits
       this.cachedAppStats = { data: payload, expiry: now + 180000 };
-
-      return res.status(200).json({ statusCode: 200, status: '1', data: payload });
+      return payload;
     } catch (error: any) {
       console.warn('[AdminController] [Warn] Lỗi lấy thống kê app từ GitHub:', error.message);
-      return res.status(200).json({ statusCode: 200, status: '1', data: AdminController.lastKnownStats });
+      return AdminController.lastKnownStats;
     }
+  }
+
+  getAppStats = async (req: Request, res: Response) => {
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+    const data = await this.resolveLatestAppStats(forceRefresh);
+    return res.status(200).json({ statusCode: 200, status: '1', data });
+  };
+
+  downloadLatestApk = async (_req: Request, res: Response) => {
+    const data = await this.resolveLatestAppStats(false);
+    const targetUrl = data?.downloadUrl || AdminController.lastKnownStats.downloadUrl;
+    return res.redirect(302, targetUrl);
   };
 }

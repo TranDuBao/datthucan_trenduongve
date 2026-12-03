@@ -23,6 +23,7 @@ import memberRoutes from './routes/member_routes';
 
 import { RestaurantController } from './controllers/restaurant_controller';
 import { SystemInfoController } from './controllers/system_info_controller';
+import { AdminController } from './controllers/admin_controller';
 import { AdminBannerService } from './services/admin/admin_banner_service';
 import { createRateLimiter } from './middlewares/rate_limiter_middleware';
 
@@ -35,6 +36,7 @@ app.set('trust proxy', trustProxyHops);
 const restaurantController = new RestaurantController();
 const adminBannerService = new AdminBannerService();
 const systemInfoController = new SystemInfoController();
+const publicAdminController = new AdminController();
 
 // Configured CORS Origin (supports CLIENT_ORIGIN or CORS_ORIGIN)
 const corsEnv = process.env.CLIENT_ORIGIN || process.env.CORS_ORIGIN;
@@ -137,6 +139,7 @@ if (fs.existsSync(fallbackUploadsDir)) {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/restaurants', restaurantRoutes);
 app.get('/api/v1/system/about-us', systemInfoController.getAboutUs as any);
+app.get('/api/v1/system/download-apk', publicAdminController.downloadLatestApk as any);
 app.get('/api/v1/categories', restaurantController.getCategories);
 app.get('/api/v1/banners', async (_req, res) => {
   try {

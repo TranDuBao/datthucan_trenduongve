@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { apiFetch } from '../../api/apiClient';
+import { apiFetch, API_BASE_URL } from '../../api/apiClient';
+import { BrandedAppQrCode } from '../../components/BrandedAppQrCode';
 import { getSocket, joinAdminRoom } from '../../api/socketClient';
 import {
   Users,
@@ -154,12 +155,10 @@ export const AdminDashboard: React.FC = () => {
       });
   };
 
+  const stableApkDownloadUrl = `${API_BASE_URL}/system/download-apk`;
+
   const handleCopyDownloadLink = () => {
-    let url = appStats?.downloadUrl || 'https://github.com/TranDuBao/datthucan_trenduongve/releases/download/v1.0.0/FoodRoute_v1.1.apk';
-    if (url.includes('FoodRoute_v1.0.apk')) {
-      url = url.replace('FoodRoute_v1.0.apk', 'FoodRoute_v1.1.apk');
-    }
-    navigator.clipboard.writeText(url).then(() => {
+    navigator.clipboard.writeText(stableApkDownloadUrl).then(() => {
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 3000);
     });
@@ -542,7 +541,12 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <BrandedAppQrCode
+              downloadUrl={stableApkDownloadUrl}
+              version={appStats?.version}
+              apkName={appStats?.apkName}
+            />
             <button
               onClick={handleCopyDownloadLink}
               style={{
