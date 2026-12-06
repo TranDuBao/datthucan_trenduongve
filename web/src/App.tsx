@@ -13,6 +13,7 @@ import { AdminRestaurants } from './pages/admin/AdminRestaurants';
 import { AdminCategories } from './pages/admin/AdminCategories';
 import { AdminBanners } from './pages/admin/AdminBanners';
 import { AdminOrders } from './pages/admin/AdminOrders';
+import { AdminPayments } from './pages/admin/AdminPayments';
 import { AdminActivityLogs } from './pages/admin/AdminActivityLogs';
 import { AdminReviews } from './pages/admin/AdminReviews';
 import { AdminAboutUs } from './pages/admin/AdminAboutUs';
@@ -94,6 +95,7 @@ export const App: React.FC = () => {
             <Route path="/admin/categories" element={<AdminCategories />} />
             <Route path="/admin/banners" element={<AdminBanners />} />
             <Route path="/admin/orders" element={<AdminOrders />} />
+            <Route path="/admin/payments" element={<AdminPayments />} />
             <Route path="/admin/reviews" element={<AdminReviews />} />
             <Route path="/admin/logs" element={<AdminActivityLogs />} />
             <Route path="/admin/about-us" element={<AdminAboutUs />} />

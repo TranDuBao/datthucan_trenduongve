@@ -45,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     { title: 'Thực Đơn Tuyển Chọn', path: '/admin/categories', icon: FolderTree },
     { title: 'Quản Lý Banner', path: '/admin/banners', icon: Sliders },
     { title: 'Đơn Hàng', path: '/admin/orders', icon: ShoppingBag },
+    { title: 'Thanh Toán & Hoàn Tiền', path: '/admin/payments', icon: CreditCard },
     { title: 'Đánh Giá & Kiểm Duyệt', path: '/admin/reviews', icon: Star },
     { title: 'Email & Thành Viên', path: '/admin/email-member', icon: Mail },
     { title: 'Về Chúng Tôi', path: '/admin/about-us', icon: Info },
