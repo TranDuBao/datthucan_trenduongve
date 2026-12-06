@@ -9,6 +9,7 @@ import { ChiTietDonHangModel } from '../../models/chi_tiet_don_hang_model';
 import { MonAnModel } from '../../models/mon_an_model';
 
 import { AuditLogService } from './audit_log_service';
+import { fetchOrderDisplaySummaries } from '../refund_service';
 
 export class AdminDashboardService {
   private userRepo = AppDataSource.getRepository(TaiKhoanModel);
@@ -705,11 +706,36 @@ export class AdminDashboardService {
 
   async getPayments(page: number = 1, limit: number = 1000) {
     const skip = (page - 1) * limit;
-    const [items, total] = await this.paymentRepo.findAndCount({
+    const [rawItems, total] = await this.paymentRepo.findAndCount({
       order: { maThanhToan: 'DESC' },
       skip,
       take: limit,
     });
+    const orderIds = rawItems.map((p) => Number(p.maDonHang || 0));
+    const summaryMap = await fetchOrderDisplaySummaries(orderIds);
+
+    const items = rawItems.map((p) => {
+      const summary = summaryMap.get(Number(p.maDonHang || 0));
+      const method = p.loaiThanhToan || summary?.phuongThucThanhToan || 'PAYOS';
+      return {
+        ...p,
+        phuongThuc: method,
+        loaiThanhToan: method,
+        tenKhachHang: summary?.tenKhachHang || 'Khách hàng',
+        sdtKhachHang: summary?.sdtKhachHang || '',
+        tenQuan: summary?.tenQuan || 'Cửa hàng',
+        diaChiQuan: summary?.diaChiQuan || '',
+        anhMonDaiDien: summary?.anhMonDaiDien || null,
+        tenMonDaiDien: summary?.tenMonDaiDien || 'Đơn hàng FoodRoute',
+        tongSoMon: summary?.tongSoMon || 0,
+        chiTietMon: summary?.chiTietMon || [],
+        trangThaiDonHang: summary?.trangThaiDonHang || '',
+        thoiGianDat: summary?.thoiGianDat || null,
+        thoiGianHenNhan: summary?.thoiGianHenNhan || null,
+        ghiChu: summary?.ghiChu || null,
+      };
+    });
+
     return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 }

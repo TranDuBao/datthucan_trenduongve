@@ -1,6 +1,8 @@
 import { In, Not } from 'typeorm';
 import { AppDataSource } from '../config/database';
 import { DonHangModel } from '../models/don_hang_model';
+import { ChiTietDonHangModel } from '../models/chi_tiet_don_hang_model';
+import { MonAnModel } from '../models/mon_an_model';
 import { ThanhToanModel } from '../models/thanh_toan_model';
 import { HoanTienModel, RefundStatus } from '../models/hoan_tien_model';
 import { KhachHangModel } from '../models/khach_hang_model';
@@ -22,6 +24,101 @@ export interface CancelAndRefundParams {
     accountNumber?: string;
     accountName?: string;
   };
+}
+
+export interface OrderDisplaySummary {
+  maDonHang: number;
+  tenKhachHang: string;
+  sdtKhachHang: string;
+  tenQuan: string;
+  diaChiQuan: string;
+  phuongThucThanhToan: string;
+  trangThaiDonHang: string;
+  tongTienDon: number;
+  thoiGianDat: Date | string | null;
+  thoiGianHenNhan: Date | string | null;
+  ghiChu: string | null;
+  anhMonDaiDien: string | null;
+  tenMonDaiDien: string;
+  tongSoMon: number;
+  chiTietMon: { tenMonAn: string; soLuong: number; gia: number; img: string | null }[];
+}
+
+/**
+ * Batch-load store, customer, and dish summaries for a list of order IDs.
+ */
+export async function fetchOrderDisplaySummaries(orderIds: number[]): Promise<Map<number, OrderDisplaySummary>> {
+  const result = new Map<number, OrderDisplaySummary>();
+  const uniqueIds = Array.from(new Set(orderIds.filter((id) => Number(id) > 0)));
+  if (uniqueIds.length === 0) return result;
+
+  const donHangRepo = AppDataSource.getRepository(DonHangModel);
+  const chiTietRepo = AppDataSource.getRepository(ChiTietDonHangModel);
+  const monAnRepo = AppDataSource.getRepository(MonAnModel);
+  const khachHangRepo = AppDataSource.getRepository(KhachHangModel);
+  const storeRepo = AppDataSource.getRepository(CuaHangModel);
+
+  const orders = await donHangRepo.find({ where: { maDonHang: In(uniqueIds) } });
+  if (orders.length === 0) return result;
+
+  const khIds = Array.from(new Set(orders.map((o) => o.maKhachHang).filter((id): id is number => Boolean(id))));
+  const storeIds = Array.from(new Set(orders.map((o) => o.maQuan).filter((id): id is number => Boolean(id))));
+
+  const [customers, stores, orderItems] = await Promise.all([
+    khIds.length > 0 ? khachHangRepo.find({ where: { maKhachHang: In(khIds) } }) : Promise.resolve([]),
+    storeIds.length > 0 ? storeRepo.find({ where: { maQuan: In(storeIds) } }) : Promise.resolve([]),
+    chiTietRepo.find({ where: { maDonHang: In(uniqueIds) } }),
+  ]);
+
+  const foodIds = Array.from(new Set(orderItems.map((i) => i.maMonAn).filter((id): id is number => Boolean(id))));
+  const foods = foodIds.length > 0 ? await monAnRepo.find({ where: { maMonAn: In(foodIds) } }) : [];
+
+  const khMap = new Map(customers.map((k) => [k.maKhachHang, k]));
+  const storeMap = new Map(stores.map((s) => [s.maQuan, s]));
+  const foodMap = new Map(foods.map((f) => [f.maMonAn, f]));
+  const itemsByOrder = new Map<number, ChiTietDonHangModel[]>();
+  for (const item of orderItems) {
+    const arr = itemsByOrder.get(item.maDonHang) || [];
+    arr.push(item);
+    itemsByOrder.set(item.maDonHang, arr);
+  }
+
+  for (const ord of orders) {
+    const kh = ord.maKhachHang ? khMap.get(ord.maKhachHang) : undefined;
+    const store = ord.maQuan ? storeMap.get(ord.maQuan) : undefined;
+    const items = itemsByOrder.get(ord.maDonHang) || [];
+    const chiTietMon = items.map((it) => {
+      const food = it.maMonAn ? foodMap.get(it.maMonAn) : undefined;
+      return {
+        tenMonAn: it.tenMonAn || food?.tenMonAn || 'Món ăn',
+        soLuong: Number(it.soLuong || 1),
+        gia: Number(it.gia || 0),
+        img: food?.img || null,
+      };
+    });
+    const firstItem = chiTietMon[0];
+    const totalQty = chiTietMon.reduce((sum, it) => sum + it.soLuong, 0);
+
+    result.set(ord.maDonHang, {
+      maDonHang: ord.maDonHang,
+      tenKhachHang: kh?.hoTen || 'Khách hàng',
+      sdtKhachHang: kh?.sdt || '',
+      tenQuan: store?.tenQuan || 'Cửa hàng',
+      diaChiQuan: store?.diaChi || '',
+      phuongThucThanhToan: ord.phuongThucThanhToan || 'PAYOS',
+      trangThaiDonHang: ord.trangThai || '',
+      tongTienDon: Number(ord.tongTien || 0),
+      thoiGianDat: ord.thoiGianDat || null,
+      thoiGianHenNhan: ord.thoiGianHenNhan || null,
+      ghiChu: ord.ghiChu || null,
+      anhMonDaiDien: chiTietMon.find((m) => m.img)?.img || null,
+      tenMonDaiDien: firstItem ? firstItem.tenMonAn : 'Đơn hàng FoodRoute',
+      tongSoMon: totalQty || chiTietMon.length,
+      chiTietMon,
+    });
+  }
+
+  return result;
 }
 
 export class RefundService {
@@ -521,10 +618,29 @@ export class RefundService {
       query.andWhere('d.maquan = :maQuan', { maQuan: filter.maQuan });
     }
     if (filter?.trangThai) {
-      query.andWhere('h.trangthaihoanTien = :trangThai', { trangThai: filter.trangThai });
+      query.andWhere('h.trangthaihoantien = :trangThai', { trangThai: filter.trangThai });
     }
 
-    return await query.getRawMany();
+    const rows = await query.getRawMany();
+    const orderIds = rows.map((r: any) => Number(r.h_madonhang || r.maDonHang || 0));
+    const summaryMap = await fetchOrderDisplaySummaries(orderIds);
+
+    return rows.map((r: any) => {
+      const oId = Number(r.h_madonhang || r.maDonHang || 0);
+      const summary = summaryMap.get(oId);
+      return {
+        ...r,
+        tenKhachHang: summary?.tenKhachHang || 'Khách hàng',
+        sdtKhachHang: summary?.sdtKhachHang || '',
+        tenQuan: summary?.tenQuan || 'Cửa hàng',
+        diaChiQuan: summary?.diaChiQuan || '',
+        anhMonDaiDien: summary?.anhMonDaiDien || null,
+        tenMonDaiDien: summary?.tenMonDaiDien || 'Đơn hàng FoodRoute',
+        tongSoMon: summary?.tongSoMon || 0,
+        chiTietMon: summary?.chiTietMon || [],
+        phuongThucThanhToan: summary?.phuongThucThanhToan || 'PAYOS',
+      };
+    });
   }
 
   /**
