@@ -1,37 +1,43 @@
-# 🍜 Food Route - Hệ Thống Đặt Thức Ăn Tiện Đường Về & Đặt Bàn Thông Minh
-### *(Smart City Route-Corridor Food Discovery, Turn-by-Turn Stopover Navigation & Pre-Order System)*
+# 🍜 FoodRoute - Hệ Thống Đặt Thức Ăn Tiện Đường Về & Đặt Bàn Thông Minh
+### *(Smart Route-Based Food Discovery, Stopover Navigation & Pre-Order System)*
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![NodeJS](https://img.shields.io/badge/Node.js-18+-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![React](https://img.shields.io/badge/React-18.x-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![PostGIS](https://img.shields.io/badge/PostGIS-Spatial_Query-green?logo=postgresql&logoColor=white)](https://postgis.net)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Firebase FCM](https://img.shields.io/badge/Firebase-Cloud_Messaging-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Socket.io](https://img.shields.io/badge/Socket.io-Realtime-010101?logo=socketdotio&logoColor=white)](https://socket.io)
 [![PayOS](https://img.shields.io/badge/PayOS-VietQR_Auto_Sync-0066FF)](https://payos.vn)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
+[![Docker](https://img.shields.io/badge/Docker-Render-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
+
+---
+
+## 🌐 Môi Trường Triển Khai Thực Tế (Production)
+
+- **Web Quản Trị & Cửa Hàng:** [https://admin.foodroute.id.vn/](https://admin.foodroute.id.vn/)
+- **Backend RESTful API & Socket.io:** [https://api.foodroute.id.vn](https://api.foodroute.id.vn) (Render + Docker)
+- **Cơ Sở Dữ Liệu:** PostgreSQL trên Supabase
+- **Lưu Trữ Hình Ảnh:** Cloudinary
+- **Phát Hành Ứng Dụng Android (APK):** GitHub Releases (tích hợp mã QR tải app trực tiếp trên Admin Dashboard)
 
 ---
 
 ## 📌 1. Giới Thiệu Đề Tài (Project Overview)
 
-Trong bối cảnh đô thị hiện đại, nhu cầu ăn uống nhanh gọn sau giờ làm/giờ học tăng cao. Tuy nhiên, các ứng dụng giao hàng truyền thống (Food Delivery) thường gặp các hạn chế:
-- **Phí giao hàng cao** trong giờ cao điểm hoặc thời tiết xấu.
-- **Thời gian chờ giao hàng lâu** (30 - 45 phút), dễ bị nguội món khi đến nơi.
-- **Đi vòng bất tiện:** Khách hàng tự ghé mua thường không biết chính xác quán nào nằm thuận chiều, mất công đi vòng hoặc tốn thời gian đứng chờ chế biến tại quán.
+Trong bối cảnh đô thị hiện đại, nhu cầu mua đồ ăn nhanh gọn trên đường đi làm hoặc đi học về rất phổ biến. Tuy nhiên, các ứng dụng giao hàng truyền thống thường có phí giao hàng cao, thời gian chờ lâu và người dùng khó biết quán nào nằm thuận chiều di chuyển của mình.
 
-**Food Route** ra đời nhằm giải quyết triệt để vấn đề trên bằng cách kết hợp:
-1. **Hành lang không gian (Spatial Route Corridor):** Khách hàng chỉ cần nhập điểm xuất phát (A) và điểm đến (B). Hệ thống tự động tính toán lộ trình tối ưu và quét tìm các nhà hàng/quán ăn uy tín nằm ngay trên hoặc sát tuyến đường di chuyển (độ lệch tuyến chỉ vài chục mét).
-2. **Lộ trình dẫn đường 2 chặng ghé quán (Turn-by-Turn Stopover Guidance):**
-   - **Chặng 1 (Cam):** Xuất phát ➔ Quán ghé lấy (thời gian di chuyển, chỉ dẫn từng khúc cua).
-   - **Chặng 2 (Xanh lá):** Quán ghé lấy ➔ Điểm đến ban đầu (tiếp tục hành trình về nhà).
-   - Tự động hiển thị thẻ đón món, modal chúc ngon miệng và khôi phục giao diện bản đồ tại vị trí GPS ban đầu khi hoàn tất.
-3. **Đặt trước tự ghé lấy (Take-away Pre-Order):** Chọn món, hẹn chính xác khung giờ ghé lấy (Pickup Time). Quán chuẩn bị sẵn sàng trước khi khách tới, ghé lấy ngay không cần chờ đợi.
-4. **Thanh toán tự động không tiền mặt (VietQR / PayOS):** Tích hợp cổng thanh toán trực tuyến Napas 247 / VietQR động, tự động xác nhận đơn qua Webhook tức thì.
-5. **Hệ thống thông báo tức thì (Push Notification & In-App Alerts):** Tích hợp Firebase Cloud Messaging (FCM), thông báo khay hệ thống, màn hình khóa và trung tâm tin nhắn song ngữ.
-6. **Đặt bàn trực tuyến (Table Reservation):** Hỗ trợ đặt bàn trước cho nhóm bạn hoặc gia đình muốn trải nghiệm ăn tại quán.
+**FoodRoute** giải quyết bài toán này với các chức năng trọng tâm:
+1. **Tìm Kiếm Món Ăn & Cửa Hàng Dọc Lộ Trình ($A \rightarrow B$):** Người dùng nhập điểm đi $A$, điểm đến $B$ và từ khóa món ăn (hỗ trợ chuẩn hóa tiếng Việt có dấu / không dấu). Hệ thống tính tuyến đường và lọc các quán có món ăn còn hàng nằm trong hành lang lộ trình ($\le 800\text{m}$ ưu tiên tiện đường, mở rộng gợi ý $800\text{m} - 1500\text{m}$).
+2. **Dẫn Đường Ghé Quán 2 Chặng ($A \rightarrow Q \rightarrow B$):**
+   - Sử dụng **TomTom Routing API** (tích hợp dữ liệu giao thông & hướng dẫn tiếng Việt) kèm cơ chế tự động chuyển sang **OSRM** (*fallback*).
+   - Phân màu rõ 2 chặng: **Chặng 1 (Cam)** từ $A \rightarrow Q$ và **Chặng 2 (Xanh lá)** từ $Q \rightarrow B$.
+3. **Đặt Món Mang Đi Hẹn Giờ (Take-away Pre-Order):** Chọn món, áp dụng voucher/điểm thành viên và hẹn giờ ghé lấy (`thoiGianHenNhan`).
+4. **Thanh Toán Trực Tuyến Tự Động (PayOS / VietQR) & Hoàn Tiền:** Tạo mã VietQR động kèm chữ ký `HMAC-SHA256`, tự động xác nhận qua PayOS Webhook; hỗ trợ hủy đơn, hoàn tiền kèm ảnh biên lai và xác nhận đối soát.
+5. **Đặt Bàn Giữ Chỗ Trước (Table Reservation):** Kiểm tra giờ mở cửa của quán và chống trùng khung giờ trên cùng bàn.
+6. **Nhắn Tin & Thông Báo Thời Gian Thực (Socket.io + FCM + Email Brevo):** Trao đổi trực tiếp giữa khách hàng và cửa hàng, đẩy thông báo FCM khi offline và gửi email tự động (cảm ơn nhận hàng, xác nhận hoàn tiền, OTP).
 
 ---
 
@@ -42,7 +48,7 @@ Trong bối cảnh đô thị hiện đại, nhu cầu ăn uống nhanh gọn sa
 | 1. Khám Phá Tuyến Đường & Hành Lang Quán Ăn | 2. Dẫn Đường Ghé Quán 2 Chặng Phân Màu | 3. Hướng Dẫn Từng Khúc Cua (Turn-by-Turn) |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/01_route_corridor_discovery.png" width="260"/> | <img src="docs/screenshots/02_route_stopover_restaurants.png" width="260"/> | <img src="docs/screenshots/03_restaurant_detail_menu.png" width="260"/> |
-| *Tính toán lộ trình bằng OSRM / OpenStreetMap, quét tìm quán ăn bằng PostGIS* | *Chặng 1 (Cam): Điểm xuất phát ➔ Quán; Chặng 2 (Xanh lá): Quán ➔ Điểm đích* | *Chi tiết từng bước rẽ, ước tính thời gian di chuyển và tình trạng giao thông* |
+| *Tính toán lộ trình bằng TomTom / OSRM, lọc quán dọc tuyến theo WGS 84* | *Chặng 1 (Cam): Điểm xuất phát ➔ Quán; Chặng 2 (Xanh lá): Quán ➔ Điểm đích* | *Chi tiết từng bước rẽ, ước tính thời gian di chuyển và tình trạng giao thông* |
 
 | 4. Chi Tiết Đơn Hàng & Thẻ Dẫn Đường Ghé Lấy | 5. Modal Chúc Ngon Miệng & Hoàn Tất | 6. Giỏ Hàng & Hẹn Giờ Tự Đến Lấy |
 | :---: | :---: | :---: |
@@ -52,120 +58,101 @@ Trong bối cảnh đô thị hiện đại, nhu cầu ăn uống nhanh gọn sa
 | 7. Thanh Toán Quét Mã VietQR / PayOS | 8. Hộp Thoại Hủy Đơn An Toàn & Bảo Mật | 9. Trung Tâm Thông Báo Đa Ngôn Ngữ |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/07_vietqr_payment_modal.png" width="260"/> | <img src="docs/screenshots/08_cancel_payment_modal.png" width="260"/> | <img src="docs/screenshots/11_order_detail_tracking.png" width="260"/> |
-| *Sinh mã VietQR động theo từng đơn hàng, tự động nhận diện thanh toán* | *Giao diện hiện đại, xác nhận hủy có lý do, kiểm tra quyền sở hữu tuyệt đối* | *Push Notification trên thanh trạng thái, màn hình khóa và danh sách tin nhắn in-app* |
+| *Sinh mã VietQR động theo từng đơn hàng, tự động nhận diện thanh toán* | *Giao diện hiện đại, xác nhận hủy có lý do, kích hoạt hoàn tiền khi đã thanh toán* | *Push Notification trên thanh trạng thái, màn hình khóa và danh sách tin nhắn in-app* |
 
 ---
 
 ## 🌟 3. Tính Năng Nổi Bật (Key Features)
 
-### 📍 1. Tìm Quán Ăn Dọc Tuyến Đường (Smart Spatial Route Corridor)
-- Tích hợp định tuyến đường bộ OpenStreetMap / OSRM / TomTom.
-- Sử dụng hàm không gian **PostGIS** (`ST_DWithin`, `ST_DistanceSphere`, `ST_LineLocatePoint`) tạo một **hành lang vùng đệm (Corridor Buffer)** dọc theo polyline di chuyển.
-- Tính toán và hiển thị chính xác **khoảng cách lệch tuyến (Detour Distance)** để người dùng biết mình chỉ cần rẽ thêm bao nhiêu mét là tới quán.
+### 📍 1. Tìm Quán Ăn & Món Ăn Dọc Tuyến Đường (Lọc Không Gian 2 Giai Đoạn)
+- Tích hợp định tuyến đường bộ **TomTom Routing API** và **OSRM** (*fallback*).
+- Lưu trữ tọa độ cửa hàng `(lat, lng)` theo hệ quy chiếu chuẩn **WGS 84** trên **PostgreSQL**.
+- Thực hiện lọc không gian **2 giai đoạn** trong `RestaurantService.getRestaurantsAlongRoute`:
+  1. **Giai đoạn 1 (Bounding Box Pre-filtering):** Khoanh vùng hộp bao quanh lộ trình kèm phần đệm bán kính trực tiếp ở câu truy vấn PostgreSQL.
+  2. **Giai đoạn 2 (Point-to-Polyline Projection):** Lấy mẫu tối đa ~300 điểm trên lộ trình và tính khoảng cách chiếu vuông góc từ tọa độ cửa hàng lên từng đoạn tuyến để xác định độ lệch tuyến (`distanceFromRouteMeters`), ưu tiên $\le 800\text{m}$ và gợi ý mở rộng $800\text{m} - 1500\text{m}$.
 
-### 🧭 2. Điều Hướng Lộ Trình 2 Chặng & Tự Ghé Lấy (Stopover Turn-by-Turn Guidance)
-- **Phân tách 2 chặng màu rõ ràng:**
-  - *Chặng 1 (Cam):* Điểm xuất phát $A \to$ Quán ghé lấy $Q$.
-  - *Chặng 2 (Xanh lá):* Quán ghé lấy $Q \to$ Điểm đích ban đầu $B$.
-- **Thẻ chỉ dẫn thông minh:**
-  - Thẻ cố định ở chân bản đồ với 2 chế độ: *Xem hướng dẫn đi* và *Đã lấy món*.
-  - Khi đã lấy món: Chuyển sang nút *Hướng dẫn tới quán lại* và *Hoàn tất*.
-  - Popup xác nhận *"Chúc Quý Khách Ngon Miệng!"* kèm thông tin quán & mã đơn hàng.
-  - Sau khi hoàn tất: Tự động dọn sạch lộ trình và định tâm camera về đúng vị trí GPS thực tế của người dùng.
+### 🧭 2. Điều Hướng Lộ Trình 2 Chặng & Tự Ghé Lấy
+- Tính toán tuyến ghé quán $A \rightarrow Q \rightarrow B$ qua tham số `stopover` trong `DirectionsService`.
+- Kiểm tra phạm vi tọa độ hợp lệ trong lãnh thổ Việt Nam (`_isInVietnam`) và hiển thị thẻ tiến trình ghé lấy món.
 
-### 🔔 3. Hệ Thống Thông Báo Đẩy Đa Kênh (Push Notification System)
-- Tích hợp **Firebase Cloud Messaging (FCM)** gửi thông báo đẩy đến khay hệ thống (System Notification Tray) và màn hình khóa thiết bị Android/iOS ngay cả khi ứng dụng đang đóng (Background/Terminated).
-- **Kênh thông báo chuyên biệt (Notification Channels):**
-  - Kênh Trạng thái đơn hàng (Âm thanh & Rung ưu tiên cao).
-  - Kênh Đặt bàn tại quán.
-  - Kênh Cập nhật & Khuyến mãi hệ thống.
-- **Cổng Quản Trị Phát Thông Báo (Web Admin Portal):**
-  - Soạn thảo và phát sóng thông báo song ngữ (Tiếng Việt & Tiếng Anh).
-  - Tùy chọn đối tượng: Gửi tất cả người dùng, gửi theo vai trò hoặc gửi đích danh từng cá nhân.
-  - Quản lý phiên bản ứng dụng (`AppVersionManager`), nhắc nhở cập nhật phiên bản mới.
+### 💳 3. Thanh Toán Tự Động (PayOS / VietQR) & Xử Lý Hoàn Tiền
+- Khi đặt đơn trực tuyến, Backend ký yêu cầu bằng `HMAC-SHA256` gọi PayOS tạo Payment Link / mã VietQR động (hoặc tự động chuyển sang mã VietQR tĩnh dự phòng theo tài khoản ngân hàng cửa hàng).
+- Xác thực **PayOS Webhook** (chống giả mạo chữ ký & kiểm tra khớp số tiền) và đồng bộ trạng thái tức thì qua **Socket.io**.
+- Khi hủy đơn đã thanh toán, hệ thống tạo phiếu hoàn tiền (`hoantien`), cho phép cửa hàng tải lên ảnh biên lai chuyển khoản, tự động gửi **Email xác nhận hoàn tiền** (`REFUND_COMPLETED`) và cho phép khách hàng xác nhận đã nhận tiền; Quản trị viên có thể theo dõi & đối soát tại trang **Thanh Toán & Hoàn Tiền** (`/admin/payments`).
 
-### 💳 4. Thanh Toán Tự Động Không Tiền Mặt (VietQR / PayOS)
-- Tự động sinh mã VietQR động chứa mã đơn hàng và số tiền chính xác qua API PayOS.
-- Khách hàng quét mã qua mọi ứng dụng ngân hàng hoặc ví điện tử (Napas 247).
-- Hệ thống lắng nghe **PayOS Webhook** để xác nhận đơn hàng sang trạng thái `DA_THANH_TOAN` trong vài giây mà không cần thao tác thủ công.
+### 💬 4. Nhắn Tin Trực Tiếp & Thông Báo Đa Kênh (Socket.io + FCM + Email Brevo)
+- Nhắn tin thời gian thực giữa Khách hàng và Cửa hàng (hỗ trợ đính kèm hình ảnh, thẻ đơn hàng/đặt bàn, chế độ chỉ đọc khi quán ngưng kinh doanh).
+- Gửi thông báo đẩy qua **Firebase Cloud Messaging (FCM)** khi người nhận không trực tuyến.
+- Gửi email tự động qua **Brevo API / Nodemailer** (OTP xác thực, email cảm ơn sau khi nhận hàng, email xác nhận hoàn tiền).
 
-### ⚡ 5. Đồng Bộ Trạng Thái Realtime 2 Chiều (Socket.io)
-- **Tiến trình đơn hàng 5 bước:** `Đã đặt` ➔ `Xác nhận` ➔ `Chuẩn bị` ➔ `Chờ lấy` ➔ `Đã lấy`.
-- Khi chủ nhà hàng duyệt đơn trên Web Portal, Mobile App lập tức cập nhật trạng thái và phát thông báo tức thì.
-- Phân tách room bảo mật: `user:{userId}`, `order:{orderId}`, `restaurant:{restaurantId}`.
-
-### 🌐 6. Đa Ngôn Ngữ & Bộ Nhận Diện Thương Hiệu Đồng Bộ (i18n & Brand Identity)
-- Hỗ trợ đầy đủ song ngữ **Tiếng Việt** và **Tiếng Anh** trên toàn bộ màn hình, thông báo và hộp thoại.
-- Tone màu chủ đạo chuẩn hóa: **Nền Trắng + Cam Thương Hiệu (`#FC6011` / `#FF5A0E`) + Xanh Thành Công (`#10B981`)**.
+### 🌐 5. Đa Ngôn Ngữ (i18n) & Cổng Quản Trị Toàn Diện
+- Mobile App hỗ trợ song ngữ **Tiếng Việt** và **Tiếng Anh**.
+- Web Portal phân quyền rõ ràng cho **Admin** (`Dashboard` kèm QR tải APK từ GitHub Releases, `Người Dùng`, `Duyệt Đăng Ký Quán`, `Nhà Hàng`, `Đơn Hàng`, `Thanh Toán & Hoàn Tiền`, `Đánh Giá`, `Email & Thành Viên`, `Hỗ Trợ`, `Nhật Ký Hoạt Động`) và **Chủ Cửa Hàng** (`Quản Lý Đơn Hàng`, `Tin Nhắn`, `Thực Đơn`, `Đặt Bàn`, `Voucher`, `Doanh Thu`).
 
 ---
 
 ## 🏗️ 4. Kiến Trúc Hệ Thống (Architecture & Tech Stack)
 
-Dự án được xây dựng theo mô hình **Monorepo** phân tách rõ ràng 3 tầng:
+Dự án được tổ chức theo cấu trúc **Monorepo** gồm 3 thành phần chính:
 
 ```
 datthucan/
-├── backend/                   # RESTful API Server, Push Notification Engine & Realtime
+├── backend/                   # RESTful API Server, Socket.io, FCM & Email Engine
+│   ├── database/              # Script SQL & dữ liệu cấu trúc CSDL
 │   ├── src/
-│   │   ├── config/            # Cấu hình CSDL PostgreSQL & JWT Token
-│   │   ├── models/            # TypeORM Entities (Đơn hàng, Khách hàng, Token, Thông báo, etc.)
-│   │   ├── services/          # Logic nghiệp vụ (Route, Order, PayOS, FCM Push, Reservation)
+│   │   ├── config/            # Cấu hình PostgreSQL, TypeORM & JWT
+│   │   ├── models/            # 43 TypeORM Entities (taikhoan, cuahang, donhang, hoantien, ...)
+│   │   ├── services/          # Logic nghiệp vụ (Restaurant, Order, PayOS, Refund, Chat, FCM, Email)
 │   │   ├── controllers/       # HTTP Request Handlers
-│   │   ├── routes/            # Khai báo Endpoint định tuyến
-│   │   ├── middlewares/       # Xác thực JWT & Phân quyền RBAC
-│   │   └── migrations/        # Script CSDL tự động hóa
-│   └── tsconfig.json
-├── mobile/                    # Ứng Dụng Di Động Khách Hàng (Flutter)
+│   │   ├── routes/            # Khai báo các tuyến /api/v1/*
+│   │   └── middlewares/       # JWT Auth, RBAC Roles & Rate Limiter
+│   ├── tests/                 # Unit test kiểm thử biên lộ trình (route-boundary.test.js)
+│   ├── Dockerfile             # Đóng gói Container triển khai lên Render
+│   └── package.json
+├── web/                       # Web Portal Quản Trị & Cửa Hàng (React 18 + Vite + TypeScript)
+│   ├── src/
+│   │   ├── api/               # Fetch Client & Socket.io Client
+│   │   ├── components/        # Sidebar, Header, Modals, QR APK Card
+│   │   ├── pages/admin/       # Phân hệ Quản trị viên (/admin/*)
+│   │   └── pages/restaurant/  # Phân hệ Chủ cửa hàng (/restaurant/*)
+│   └── package.json
+├── mobile/                    # Ứng Dụng Di Động Khách Hàng & Chủ Quán (Flutter)
 │   ├── lib/
 │   │   ├── l10n/              # Từ điển song ngữ Tiếng Việt & Tiếng Anh
-│   │   ├── models/            # Data Models (Order, Restaurant, Route, Place, Notification)
-│   │   ├── providers/         # State Management (MapProvider, CartProvider, NotificationProvider)
-│   │   ├── services/          # API Client, FCM Push Service & Socket.io Realtime Client
-│   │   ├── screens/ / view/   # Màn hình giao diện khách hàng (Home, Auth, Order, Notification)
-│   │   └── widgets/           # UI Components (StopoverCard, EnjoyMealModal, SearchBar)
+│   │   ├── models/            # Data Models
+│   │   ├── providers/         # State Management (MVVM + Provider)
+│   │   ├── services/          # API Client, DirectionsService (TomTom/OSRM), SocketService, FCM
+│   │   ├── screens/ & view/   # Giao diện Khách hàng & Chủ cửa hàng
+│   │   └── widgets/           # UI Components dùng chung
 │   └── pubspec.yaml
-├── web/                       # Web Portal Quản Trị & Cửa Hàng (React + Vite)
-│   ├── src/
-│   │   ├── api/               # API Interceptors & Socket Client
-│   │   ├── pages/admin/       # Quản trị hệ thống (Dashboard, Quản lý Thông báo, Đối tác)
-│   │   ├── pages/restaurant/  # Cổng chủ quán (Đơn hàng, Đặt bàn, Thực đơn)
-│   │   └── context/           # AuthContext & Session Management
-│   └── package.json
-├── database/                  # Schema CSDL PostgreSQL chuẩn hóa
-├── docs/screenshots/          # Kho ảnh chụp giao diện thực tế hệ thống
-└── docker-compose.yml         # File điều phối Container Docker
+├── docs/screenshots/          # Ảnh minh họa giao diện hệ thống
+└── docker-compose.yml         # Điều phối Container Docker
 ```
 
 ### 🛠️ Công Nghệ Sử Dụng
 
 | Thành Phần | Công Nghệ / Thư Viện | Mục Đích Sử Dụng |
 | :--- | :--- | :--- |
-| **Backend** | Node.js, Express, TypeScript | Xây dựng RESTful API hiệu năng cao |
-| **Database** | PostgreSQL 15+, PostGIS | Lưu trữ dữ liệu quan hệ và truy vấn không gian địa lý |
-| **ORM** | TypeORM | Ánh xạ thực thể CSDL (`synchronize: false` bảo vệ toàn vẹn) |
-| **Push Notification**| Firebase Admin SDK, FCM v1 | Gửi thông báo đẩy đến thiết bị di động |
-| **Realtime** | Socket.io | Truyền phát sự kiện realtime 2 chiều (đơn hàng, đặt bàn, đánh giá) |
-| **Payment Gateway** | PayOS SDK (VietQR Napas 247) | Thanh toán trực tuyến tự động qua mã QR động & Webhook |
-| **Mobile App** | Flutter 3.x, Dart | Ứng dụng di động đa nền tảng cho khách hàng |
-| **Mobile State** | Provider (MVVM Pattern) | Quản lý trạng thái bản đồ, giỏ hàng, thông báo |
-| **Bản đồ & Định vị**| Flutter Map, OpenStreetMap, OSRM | Vẽ polyline lộ trình 2 chặng, định vị GPS, trạm dừng |
-| **Web Portal** | React 18, Vite, TypeScript, Tailwind | Giao diện quản trị viên và chủ nhà hàng |
+| **Backend** | Node.js, Express 4, TypeScript, TypeORM | RESTful API, xử lý nghiệp vụ & giao dịch CSDL (`synchronize: false`) |
+| **Database** | PostgreSQL (Supabase) | Lưu trữ dữ liệu quan hệ & tọa độ cửa hàng chuẩn WGS 84 (`lat`, `lng`) |
+| **Bản đồ & Định tuyến** | TomTom Routing API, OSRM, Flutter Map, OpenStreetMap | Định tuyến $A \rightarrow B$, ghé quán $A \rightarrow Q \rightarrow B$, lọc không gian 2 giai đoạn |
+| **Thanh toán** | PayOS API, VietQR động, Webhook HMAC-SHA256 | Thanh toán trực tuyến tự động & đối soát giao dịch |
+| **Giao tiếp Realtime** | Socket.io (`4.x` / `socket_io_client`) | Đồng bộ trạng thái đơn hàng, đặt bàn, hoàn tiền & nhắn tin trực tiếp |
+| **Thông báo đẩy** | Firebase Admin SDK, Firebase Messaging (FCM) | Gửi thông báo đẩy tới thiết bị di động |
+| **Email tự động** | Brevo API, Nodemailer (SMTP) | Gửi OTP, email cảm ơn nhận hàng và email xác nhận hoàn tiền |
+| **Lưu trữ hình ảnh** | Cloudinary SDK | Lưu trữ ảnh món ăn, banner, avatar, CCCD và biên lai hoàn tiền |
+| **Mobile App** | Flutter 3.x, Dart, Provider, `get_it`, Geolocator | Ứng dụng di động (MVVM) cho Khách hàng & Chủ cửa hàng |
+| **Web Portal** | React 18, Vite, TypeScript | Giao diện Web Quản trị & Cửa hàng |
 
 ---
 
 ## 🛡️ 5. Nguyên Tắc An Toàn & Bảo Mật Dữ Liệu (Security & Privacy)
 
-1. **Bảo vệ toàn vẹn CSDL (`synchronize: false`):**
-   - Tuyệt đối không dùng `synchronize: true` trên môi trường chạy để tránh rủi ro mất dữ liệu bảng.
-   - Toàn bộ thay đổi CSDL được thực thi an toàn qua các script Migration độc lập.
-2. **Kiểm soát quyền sở hữu & Chống rò rỉ dữ liệu (BOLA / IDOR Prevention):**
-   - Xác thực bắt buộc qua JWT Bearer Token tại HTTP Header.
-   - API lấy đơn hàng (`getMyOrders`) và chi tiết đơn hàng (`getOrderById`) luôn kiểm tra khóa ngoại `maKhachHang === req.user.sub`.
-   - Trả về mã lỗi `404` (thay vì 403) khi một người dùng cố truy cập đơn của người khác nhằm triệt tiêu nguy cơ dò quét mã ID.
-3. **Cô lập phiên người dùng trên Mobile Client:**
-   - Khi Đăng xuất (`ServiceCall.logout`), ứng dụng tự động dọn sạch bộ nhớ RAM của các Provider (`MapProvider.clearAll()`, `CartProvider.clearCart()`, `NotificationProvider.clearAllData()`) và ngắt kết nối Socket.
-   - Tài khoản mới đăng ký/đăng nhập hoàn toàn không bị dính vết lộ trình hay đơn hàng của phiên đăng nhập trước đó.
+1. **Bảo vệ toàn vẹn CSDL:** Không dùng `synchronize: true` trên môi trường vận hành; bảo toàn dữ liệu lịch sử qua xóa mềm cửa hàng (`is_deleted`) và lưu snapshot giá món tại `chitietdonhang`.
+2. **Phân quyền & Chống rò rỉ dữ liệu (BOLA / IDOR Prevention):**
+   - Xác thực bắt buộc bằng JWT Bearer Token và kiểm tra vai trò qua middleware (`ADMIN`, `CUAN_HANG`, `KHACH_HANG`).
+   - Áp dụng kiểm tra quyền sở hữu thống nhất cho cả REST API và sự kiện `room:join` của Socket.io; trả về HTTP `404` khi truy cập trái phép đơn hàng hoặc cuộc trò chuyện của người khác.
+3. **Bảo mật Webhook & Giao dịch:** Kiểm tra chữ ký `HMAC-SHA256` theo thời gian hằng (`timingSafeEqual`), kiểm tra khớp số tiền (`paidAmount >= tongTien`) và thực thi trong transaction chống ghi trùng (*idempotency*).
 
 ---
 
@@ -173,89 +160,77 @@ datthucan/
 
 ### 📋 Yêu Cầu Môi Trường (Prerequisites)
 - **Node.js** >= 18.x
-- **Flutter SDK** >= 3.19.x & Android Studio / Android Emulator
-- **PostgreSQL** >= 15 (đã kích hoạt extension `postgis`)
-- **Docker & Docker Compose** (nếu khởi chạy qua container)
+- **Flutter SDK** >= 3.x & Android Studio / Thiết bị Android
+- **PostgreSQL** >= 15 (hoặc chuỗi kết nối PostgreSQL trên Supabase)
+- **Docker & Docker Compose** (nếu chạy bằng container)
 
----
+### 🔹 Khởi Chạy Thủ Công Từng Thành Phần
 
-### 🔹 Cách 1: Khởi Chạy Nhanh Bằng Docker Compose
-```bash
-# Clone dự án từ GitHub
-git clone https://github.com/TranDuBao/datthucan_trenduongve.git
-cd datthucan_trenduongve
-
-# Khởi chạy toàn bộ hệ thống (PostgreSQL + PostGIS + Backend)
-docker-compose up -d --build
-```
-
----
-
-### 🔹 Cách 2: Khởi Chạy Thủ Công Từng Thành Phần
-
-#### 1. Khởi chạy CSDL & Backend Server
+#### 1. Backend Server
 ```bash
 cd backend
 npm install
 
-# Tạo file cấu hình môi trường (.env) dựa theo cấu hình CSDL của bạn
-# DB_HOST=localhost, DB_PORT=5432, DB_NAME=datthucan, DB_USER=postgres, DB_PASSWORD=...
+# Tạo file .env dựa trên backend/.env.example
+# Cấu hình: PORT, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD, DB_DATABASE,
+# JWT_SECRET, JWT_REFRESH_SECRET, PAYOS_*, PAYMENT_WEBHOOK_SECRET,
+# CLOUDINARY_*, BREVO_API_KEY, FIREBASE_*, GOOGLE_CLIENT_ID
 
-# Chạy server ở chế độ phát triển
-npm run dev
-
-# Backend sẽ lắng nghe tại: http://localhost:3000
+npm run dev        # Chạy môi trường phát triển (http://localhost:3000)
+npm run build      # Biên dịch TypeScript sang thư mục dist/
 ```
 
-#### 2. Khởi chạy Web Portal (Admin & Quản Lý Nhà Hàng)
+**Chạy kiểm thử đơn vị ranh giới khoảng cách lộ trình (`G.2`):**
+```bash
+cd backend
+npm run build
+node tests/route-boundary.test.js
+```
+
+#### 2. Web Portal (Admin & Quản Lý Cửa Hàng)
 ```bash
 cd web
 npm install
-
-# Khởi chạy Vite dev server
-npm run dev
-
-# Truy cập Web Portal tại: http://localhost:5173
+# Tạo file .env dựa trên web/.env.example (VITE_API_URL=...)
+npm run dev        # Truy cập tại http://localhost:5173
 ```
 
-#### 3. Khởi chạy Flutter Mobile App
+#### 3. Flutter Mobile App
 ```bash
 cd mobile
 flutter pub get
-
-# Kiểm tra thiết bị / máy ảo đang kết nối
+# Tạo file .env dựa trên mobile/.env.example
 flutter devices
-
-# Khởi chạy ứng dụng lên máy ảo Android
 flutter run
 ```
 
 ---
 
-## 📡 7. Danh Mục API Endpoints Chính
+## 📡 7. Danh Mục API Endpoints Trọng Tâm
 
-| Phương Thức | Endpoint | Chức Năng | Phân Quyền |
+| Phương Thức | Endpoint | Chức Năng | Xác Thực |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Đăng ký tài khoản mới (Khách / Quán) | Public |
-| `POST` | `/api/v1/auth/login` | Đăng nhập hệ thống (Email + Password) | Public |
-| `POST` | `/api/v1/auth/google` | Đăng nhập bằng Google OAuth ID Token | Public |
-| `GET` | `/api/v1/orders` | Danh sách đơn hàng của tôi | Khách hàng |
-| `GET` | `/api/v1/orders/:id` | Xem chi tiết đơn hàng (Kiểm tra sở hữu) | Khách / Quán / Admin |
-| `POST` | `/api/v1/orders` | Tạo đơn hàng đặt trước (Pre-order tiện đường) | Khách hàng |
-| `PATCH` | `/api/v1/orders/:id/status` | Hủy đơn hoặc cập nhật tiến trình đơn hàng | Khách / Quán / Admin |
-| `POST` | `/api/v1/payments/payos/create` | Tạo liên kết thanh toán VietQR / PayOS | Khách hàng |
-| `POST` | `/api/v1/payments/payos/webhook` | Webhook nhận diện thanh toán tự động | Public / PayOS |
-| `POST` | `/api/v1/notifications/token` | Đăng ký Device Token FCM từ Mobile App | Khách hàng |
-| `GET` | `/api/v1/notifications` | Lấy danh sách thông báo cá nhân | Khách hàng |
-| `PATCH` | `/api/v1/notifications/:id/read` | Đánh dấu đã đọc thông báo | Khách hàng |
-| `POST` | `/api/v1/admin/notifications/broadcast` | Soạn và phát sóng thông báo hệ thống | Quản trị viên |
-| `GET` | `/api/v1/admin/notifications/history` | Lịch sử và thống kê phát thông báo | Quản trị viên |
-| `GET` | `/api/v1/app-versions/check` | Kiểm tra phiên bản & chính sách nâng cấp app | Public |
-| `GET` | `/api/v1/restaurant/reservations` | Danh sách đơn đặt bàn & sơ đồ bàn | Cửa hàng |
-| `POST` | `/api/v1/restaurant/reservations/:id/confirm` | Xác nhận đơn đặt bàn của khách | Cửa hàng |
-| `GET` | `/api/v1/admin/dashboard` | Thống kê số liệu toàn hệ thống | Quản trị viên |
-| `GET` | `/api/v1/admin/restaurants` | Danh sách & phê duyệt đối tác mới | Quản trị viên |
-| `GET` | `/api/v1/admin/users` | Quản lý người dùng & phân quyền RBAC | Quản trị viên |
+| `POST` | `/api/v1/auth/register` | Đăng ký tài khoản mới | Public |
+| `POST` | `/api/v1/auth/login` | Đăng nhập hệ thống (Email / Tên đăng nhập + Mật khẩu) | Public |
+| `POST` | `/api/v1/auth/google` | Đăng nhập bằng Google OAuth | Public |
+| `GET` | `/api/v1/auth/me` | Lấy thông tin tài khoản hiện tại | JWT |
+| `POST` | `/api/v1/restaurants/along-route` | Tìm kiếm cửa hàng & món ăn dọc theo lộ trình | Public |
+| `GET` | `/api/v1/restaurants/:id/menu` | Lấy danh sách thực đơn của cửa hàng | Public |
+| `POST` | `/api/v1/orders` | Khởi tạo đơn hàng hẹn giờ (kèm tạo QR PayOS nếu online) | JWT |
+| `GET` | `/api/v1/orders/my-orders` | Danh sách đơn hàng của khách hàng | JWT |
+| `GET` | `/api/v1/orders/:id` | Xem chi tiết đơn hàng (kiểm tra quyền sở hữu) | JWT |
+| `PATCH` | `/api/v1/orders/:id/status` | Cập nhật trạng thái đơn hoặc hủy đơn (tạo hoàn tiền) | JWT |
+| `GET` | `/api/v1/payments/status/:id` | Kiểm tra trạng thái thanh toán của đơn hàng | JWT |
+| `POST` | `/api/v1/payments/webhook` | Tiếp nhận Webhook kết quả thanh toán từ PayOS | Chữ ký HMAC-SHA256 |
+| `GET` | `/api/v1/refunds` | Danh sách yêu cầu hoàn tiền (Admin / Cửa hàng) | JWT |
+| `PATCH` | `/api/v1/refunds/:id/status` | Cập nhật trạng thái & minh chứng hoàn tiền | JWT |
+| `POST` | `/api/v1/reservations` | Tạo phiếu đặt bàn giữ chỗ trước | JWT |
+| `GET` | `/api/v1/vouchers/my-vouchers` | Xem danh sách voucher đã lưu của khách hàng | JWT |
+| `GET` | `/api/v1/chat/conversations` | Lấy danh sách cuộc trò chuyện | JWT |
+| `GET` | `/api/v1/chat/conversations/:id/messages` | Lấy lịch sử tin nhắn của cuộc trò chuyện | JWT |
+| `POST` | `/api/v1/chat/conversations/:id/messages` | Gửi tin nhắn (đồng thời phát qua Socket.io) | JWT |
+| `GET` | `/api/v1/admin/dashboard` | Thống kê tổng quan hệ thống | JWT (Admin) |
+| `GET` | `/api/v1/admin/payments` | Lịch sử giao dịch thanh toán toàn hệ thống | JWT (Admin) |
 
 ---
 
