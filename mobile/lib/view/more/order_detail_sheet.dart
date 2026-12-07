@@ -220,8 +220,7 @@ class _OrderDetailSheetContent extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${isEn ? 'Self-pickup along route • Placed at ' : 'Tự ghé lấy trên lộ trình về • Đặt lúc '}'
-                    '${currentOrder.createdAt.length > 16 ? currentOrder.createdAt.substring(11, 16) : ''}'
-                    ', ${currentOrder.createdAt.length > 10 ? currentOrder.createdAt.substring(0, 10) : ''}',
+                    '${formatOrderPlacedAt(currentOrder.createdAt)}',
                     style: TextStyle(
                       color: isDark ? const Color(0xFF707688) : const Color(0xFF667085),
                       fontSize: 11.5,
@@ -242,6 +241,62 @@ class _OrderDetailSheetContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (currentOrder.pickupTime.isNotEmpty) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF231D1A) : const Color(0xFFFFF4EE),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF4B3224) : const Color(0xFFFFE0CC),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFC6011).withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(
+                              Icons.alarm_on_rounded,
+                              color: Color(0xFFFC6011),
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isEn ? 'Scheduled pickup time' : 'Giờ hẹn lấy món',
+                                  style: TextStyle(
+                                    color: isDark ? const Color(0xFFB6BCCB) : const Color(0xFF667085),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  formatPickupDateTime(currentOrder.pickupTime),
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white : const Color(0xFF101828),
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
                   // 1. Progress tracker / Cancellation & Refund card
                   if (isCancelled)
                     OrderRefundStatusCard(

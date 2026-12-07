@@ -5,18 +5,27 @@ import '../../services/order_service.dart';
 import '../../widgets/order_progress_stepper.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helper: Format date-time to compact display
+// Helper: Format date-time to compact local display (HH:mm • dd/MM)
 // ─────────────────────────────────────────────────────────────────────────────
 String formatDateTimeShort(String dtStr) {
   if (dtStr.isEmpty) return '';
   try {
+    final parsed = DateTime.tryParse(dtStr);
+    if (parsed != null) {
+      final local = parsed.toLocal();
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      final dd = local.day.toString().padLeft(2, '0');
+      final mo = local.month.toString().padLeft(2, '0');
+      return '$hh:$mm • $dd/$mo';
+    }
     if (dtStr.contains('T')) {
       final parts = dtStr.split('T');
       if (parts.length >= 2) {
         final dateParts = parts[0].split('-');
         final timeStr = parts[1].length >= 5 ? parts[1].substring(0, 5) : parts[1];
         if (dateParts.length == 3) {
-          return '${dateParts[1]}-${dateParts[2]} $timeStr';
+          return '$timeStr • ${dateParts[2]}/${dateParts[1]}';
         }
         return '${parts[0]} $timeStr';
       }
@@ -26,17 +35,60 @@ String formatDateTimeShort(String dtStr) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helper: Format pickup time HH:mm
+// Helper: Format pickup time HH:mm (local time)
 // ─────────────────────────────────────────────────────────────────────────────
 String formatPickupTime(String timeStr) {
   if (timeStr.isEmpty) return '';
   try {
+    final parsed = DateTime.tryParse(timeStr);
+    if (parsed != null) {
+      final local = parsed.toLocal();
+      return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    }
     if (timeStr.contains('T')) {
       final parts = timeStr.split('T');
       if (parts.length > 1) {
         final timePart = parts[1];
         if (timePart.length >= 5) return timePart.substring(0, 5);
       }
+    }
+  } catch (_) {}
+  return timeStr;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: Format pickup date-time HH:mm • dd/MM/yyyy (local time)
+// ─────────────────────────────────────────────────────────────────────────────
+String formatPickupDateTime(String timeStr) {
+  if (timeStr.isEmpty) return '';
+  try {
+    final parsed = DateTime.tryParse(timeStr);
+    if (parsed != null) {
+      final local = parsed.toLocal();
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      final dd = local.day.toString().padLeft(2, '0');
+      final mo = local.month.toString().padLeft(2, '0');
+      return '$hh:$mm • $dd/$mo/${local.year}';
+    }
+  } catch (_) {}
+  return formatPickupTime(timeStr);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: Format placed-at date-time HH:mm, dd/MM/yyyy (local time)
+// ─────────────────────────────────────────────────────────────────────────────
+String formatOrderPlacedAt(String timeStr) {
+  if (timeStr.isEmpty) return '';
+  try {
+    final parsed = DateTime.tryParse(timeStr);
+    if (parsed != null) {
+      final local = parsed.toLocal();
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      final dd = local.day.toString().padLeft(2, '0');
+      final mo = local.month.toString().padLeft(2, '0');
+      return '$hh:$mm, $dd/$mo/${local.year}';
     }
   } catch (_) {}
   return timeStr;

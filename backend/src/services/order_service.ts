@@ -507,13 +507,8 @@ export class OrderService {
     const refundMap = new Map<number, HoanTienModel>();
     for (const rf of refunds) refundMap.set(rf.maDonHang, rf);
 
-    // Batch load food items to include images
-    const allFoodIds = [...new Set(allItems.map((i) => i.maMonAn).filter(Boolean) as number[])];
-    const foods = allFoodIds.length > 0
-      ? await this.foodRepo.find({ where: { maMonAn: In(allFoodIds) } })
-      : [];
-    const foodMap = new Map<number, MonAnModel>();
-    for (const f of foods) foodMap.set(f.maMonAn, f);
+    // Batch load food items (and fallback by store + name when historical maMonAn is stale)
+    const { foodMap, restaurantFoodByName } = await this.buildOrderFoodLookup(orders, itemsByOrder);
 
     return orders.map((order) => {
       const cuaHang = order.maQuan ? restaurantMap.get(order.maQuan) : undefined;
@@ -538,7 +533,7 @@ export class OrderService {
         refundStatus: ref?.trangThaiHoanTien || null,
         refundAmount: ref?.soTienHoan ? Number(ref.soTienHoan) : null,
         items: (itemsByOrder.get(order.maDonHang) || []).map((item) => {
-          const food = foodMap.get(item.maMonAn);
+          const food = this.resolveOrderItemFood(item, order.maQuan, foodMap, restaurantFoodByName);
           return {
             maMonAn: item.maMonAn,
             tenMonAn: item.tenMonAn,
@@ -565,12 +560,8 @@ export class OrderService {
       ? await this.storeRepo.findOne({ where: { maQuan: order.maQuan } })
       : null;
 
-    const foodIds = [...new Set(items.map((i) => i.maMonAn).filter(Boolean) as number[])];
-    const foods = foodIds.length > 0
-      ? await this.foodRepo.find({ where: { maMonAn: In(foodIds) } })
-      : [];
-    const foodMap = new Map<number, MonAnModel>();
-    for (const f of foods) foodMap.set(f.maMonAn, f);
+    const itemsByOrder = new Map<number, ChiTietDonHangModel[]>([[maDonHang, items]]);
+    const { foodMap, restaurantFoodByName } = await this.buildOrderFoodLookup([order], itemsByOrder);
 
     const hoanTienRepo = AppDataSource.getRepository(HoanTienModel);
     const ref = await hoanTienRepo.findOne({ where: { maDonHang } });
@@ -586,7 +577,7 @@ export class OrderService {
       refundStatus: ref?.trangThaiHoanTien || null,
       refundAmount: ref?.soTienHoan ? Number(ref.soTienHoan) : null,
       items: items.map((item) => {
-        const food = foodMap.get(item.maMonAn);
+        const food = this.resolveOrderItemFood(item, order.maQuan, foodMap, restaurantFoodByName);
         return {
           maMonAn: item.maMonAn,
           tenMonAn: item.tenMonAn,
@@ -599,6 +590,73 @@ export class OrderService {
         };
       }),
     };
+  }
+
+  private async buildOrderFoodLookup(
+    orders: { maDonHang: number; maQuan?: number }[],
+    itemsByOrder: Map<number, ChiTietDonHangModel[]>,
+  ) {
+    const allItems = Array.from(itemsByOrder.values()).flat();
+    const allFoodIds = [...new Set(allItems.map((i) => i.maMonAn).filter(Boolean) as number[])];
+    const foods = allFoodIds.length > 0
+      ? await this.foodRepo.find({ where: { maMonAn: In(allFoodIds) } })
+      : [];
+    const foodMap = new Map<number, MonAnModel>();
+    for (const f of foods) foodMap.set(f.maMonAn, f);
+
+    const fallbackRestaurantIds = new Set<number>();
+    for (const order of orders) {
+      if (!order.maQuan) continue;
+      for (const item of itemsByOrder.get(order.maDonHang) || []) {
+        const food = item.maMonAn ? foodMap.get(item.maMonAn) : undefined;
+        const itemName = (item.tenMonAn || '').trim().toLowerCase();
+        const foodName = (food?.tenMonAn || '').trim().toLowerCase();
+        if (!food || food.maQuan !== order.maQuan || (itemName && foodName !== itemName)) {
+          fallbackRestaurantIds.add(order.maQuan);
+        }
+      }
+    }
+
+    const restaurantFoodByName = new Map<string, MonAnModel>();
+    if (fallbackRestaurantIds.size > 0) {
+      const storeFoods = await this.foodRepo.find({
+        where: { maQuan: In([...fallbackRestaurantIds]) },
+      });
+      for (const sf of storeFoods) {
+        if (!sf.maQuan) continue;
+        const key = `${sf.maQuan}:${(sf.tenMonAn || '').trim().toLowerCase()}`;
+        if (!restaurantFoodByName.has(key)) restaurantFoodByName.set(key, sf);
+        if (sf.tenMonAnEn) {
+          const enKey = `${sf.maQuan}:${sf.tenMonAnEn.trim().toLowerCase()}`;
+          if (!restaurantFoodByName.has(enKey)) restaurantFoodByName.set(enKey, sf);
+        }
+      }
+    }
+
+    return { foodMap, restaurantFoodByName };
+  }
+
+  private resolveOrderItemFood(
+    item: ChiTietDonHangModel,
+    orderMaQuan: number | undefined,
+    foodMap: Map<number, MonAnModel>,
+    restaurantFoodByName: Map<string, MonAnModel>,
+  ): MonAnModel | undefined {
+    const byId = item.maMonAn ? foodMap.get(item.maMonAn) : undefined;
+    const itemName = (item.tenMonAn || '').trim().toLowerCase();
+    const byIdName = (byId?.tenMonAn || '').trim().toLowerCase();
+    const byIdValid = Boolean(
+      byId &&
+        (!orderMaQuan || byId.maQuan === orderMaQuan) &&
+        (!itemName || byIdName === itemName),
+    );
+    if (byIdValid) return byId;
+
+    if (orderMaQuan && itemName) {
+      const byName = restaurantFoodByName.get(`${orderMaQuan}:${itemName}`);
+      if (byName) return byName;
+    }
+    return byId;
   }
 
   async updateOrderStatus(maDonHang: number, status: string, lyDo?: string, updatedBy?: string) {

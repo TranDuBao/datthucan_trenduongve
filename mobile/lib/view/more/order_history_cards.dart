@@ -177,34 +177,42 @@ class ActiveOrderCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF2EB),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '#DH${order.orderId}',
-                      style: const TextStyle(
-                        color: Color(0xFFFC6011),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF2EB),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '#DH${order.orderId}',
+                        style: const TextStyle(
+                          color: Color(0xFFFC6011),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (order.createdAt.isNotEmpty)
-                    Text(
-                      order.createdAt.length > 16 ? order.createdAt.substring(0, 16) : order.createdAt,
-                      style: TextStyle(
-                        color: isDark ? const Color(0xFF707688) : const Color(0xFF98A2B3),
-                        fontSize: 12,
+                    const SizedBox(width: 10),
+                    if (order.createdAt.isNotEmpty)
+                      Flexible(
+                        child: Text(
+                          formatDateTimeShort(order.createdAt),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isDark ? const Color(0xFF8A90A2) : const Color(0xFF667085),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Row(
                 children: [
                   Text(
@@ -253,6 +261,32 @@ class ActiveOrderCard extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
+
+          if (order.pickupTime.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF231D1A) : const Color(0xFFFFF4EE),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.schedule_rounded, color: Color(0xFFFC6011), size: 14),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${Localizations.localeOf(context).languageCode == 'en' ? 'Pickup' : 'Hẹn lấy'}: ${formatPickupDateTime(order.pickupTime)}',
+                    style: const TextStyle(
+                      color: Color(0xFFFC6011),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
 
           // Step indicator row
           Row(
@@ -827,34 +861,42 @@ class UnpaidOrderCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '#DH${order.orderId}',
-                      style: const TextStyle(
-                        color: Color(0xFFD97706),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '#DH${order.orderId}',
+                        style: const TextStyle(
+                          color: Color(0xFFD97706),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (order.createdAt.isNotEmpty)
-                    Text(
-                      order.createdAt.length > 16 ? order.createdAt.substring(0, 16) : order.createdAt,
-                      style: TextStyle(
-                        color: isDark ? const Color(0xFF707688) : const Color(0xFF98A2B3),
-                        fontSize: 12,
+                    const SizedBox(width: 10),
+                    if (order.createdAt.isNotEmpty)
+                      Flexible(
+                        child: Text(
+                          formatDateTimeShort(order.createdAt),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isDark ? const Color(0xFF8A90A2) : const Color(0xFF667085),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Row(
                 children: [
                   Text(
@@ -903,6 +945,32 @@ class UnpaidOrderCard extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
+
+          if (order.pickupTime.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF231D1A) : const Color(0xFFFFF4EE),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.schedule_rounded, color: Color(0xFFFC6011), size: 14),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${Localizations.localeOf(context).languageCode == 'en' ? 'Pickup' : 'Hẹn lấy'}: ${formatPickupDateTime(order.pickupTime)}',
+                    style: const TextStyle(
+                      color: Color(0xFFFC6011),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
 
           // Unpaid Banner
           Container(
