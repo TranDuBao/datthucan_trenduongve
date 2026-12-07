@@ -16,7 +16,6 @@ import {
   ArrowDownRight,
   UserCheck,
   Building2,
-  Sparkles,
   ChevronRight,
   ChevronLeft,
   ChevronsLeft,
@@ -300,8 +299,8 @@ export const AdminDashboard: React.FC = () => {
       {/* Header */}
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            Dashboard Tổng Quan Hệ Thống <Sparkles size={20} color="#fc6011" />
+          <h1 className="page-title">
+            Dashboard Tổng Quan Hệ Thống
           </h1>
           <p className="page-subtitle">Dữ liệu kinh doanh và hoạt động thời gian thực của FoodRoute</p>
         </div>
