@@ -51,11 +51,22 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
     _tempSelectedDate = widget.initialDate;
   }
 
-  String _formatDatePreview(DateTime dt) {
-    final weekdayStr = _weekdays[dt.weekday - 1];
+  String _formatDatePreview(DateTime dt, bool isEn) {
+    const weekdaysEn = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    final weekdayStr = isEn ? weekdaysEn[dt.weekday - 1] : _weekdays[dt.weekday - 1];
     final dayStr = dt.day.toString().padLeft(2, '0');
     final monthStr = dt.month.toString().padLeft(2, '0');
-    return "$weekdayStr, $dayStr Tháng $monthStr, ${dt.year}";
+    return isEn
+        ? "$weekdayStr, $dayStr/$monthStr/${dt.year}"
+        : "$weekdayStr, $dayStr Tháng $monthStr, ${dt.year}";
   }
 
   bool _isSameDate(DateTime a, DateTime b) {
@@ -65,6 +76,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = today.add(const Duration(days: 1));
@@ -106,7 +118,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(
-                  "Hủy",
+                  isEn ? "Cancel" : "Hủy",
                   style: TextStyle(
                     color: isDark ? const Color(0xFFA0A5B5) : const Color(0xFF777777),
                     fontSize: 15,
@@ -117,7 +129,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
               Column(
                 children: [
                   Text(
-                    "Chọn ngày hẹn",
+                    isEn ? "Select pickup date" : "Chọn ngày hẹn",
                     style: TextStyle(
                       color: TColor.primaryTextOf(context),
                       fontSize: 17,
@@ -126,7 +138,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    "Giờ mở cửa: 08:00 - 21:30",
+                    isEn ? "Opening hours: 08:00 - 21:30" : "Giờ mở cửa: 08:00 - 21:30",
                     style: TextStyle(
                       color: TColor.secondaryTextOf(context),
                       fontSize: 11,
@@ -139,9 +151,9 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
                   widget.onDateSelected(_tempSelectedDate);
                   Navigator.pop(context);
                 },
-                child: const Text(
-                  "Xong",
-                  style: TextStyle(
+                child: Text(
+                  isEn ? "Done" : "Xong",
+                  style: const TextStyle(
                     color: Color(0xFFFC6011),
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -182,7 +194,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    _formatDatePreview(_tempSelectedDate),
+                    _formatDatePreview(_tempSelectedDate, isEn),
                     style: TextStyle(
                       color: TColor.primaryTextOf(context),
                       fontSize: 15,
@@ -197,9 +209,9 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFFC6011), width: 1),
                   ),
-                  child: const Text(
-                    "Đã chọn",
-                    style: TextStyle(
+                  child: Text(
+                    isEn ? "Selected" : "Đã chọn",
+                    style: const TextStyle(
                       color: Color(0xFFFC6011),
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -247,7 +259,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
             children: [
               Expanded(
                 child: _buildQuickChip(
-                  label: "Hôm nay (${today.day}/${today.month})",
+                  label: isEn ? "Today (${today.day}/${today.month})" : "Hôm nay (${today.day}/${today.month})",
                   isSelected: isTodaySelected,
                   onTap: () => setState(() => _tempSelectedDate = today),
                   isDark: isDark,
@@ -256,7 +268,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildQuickChip(
-                  label: "Ngày mai (${tomorrow.day}/${tomorrow.month})",
+                  label: isEn ? "Tomorrow (${tomorrow.day}/${tomorrow.month})" : "Ngày mai (${tomorrow.day}/${tomorrow.month})",
                   isSelected: isTomorrowSelected,
                   onTap: () => setState(() => _tempSelectedDate = tomorrow),
                   isDark: isDark,
@@ -265,7 +277,7 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildQuickChip(
-                  label: "Chủ Nhật này",
+                  label: isEn ? "This Sunday" : "Chủ Nhật này",
                   isSelected: isSundaySelected,
                   onTap: () => setState(() => _tempSelectedDate = sunday),
                   isDark: isDark,
@@ -294,9 +306,9 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      "Đóng",
-                      style: TextStyle(
+                    child: Text(
+                      isEn ? "Close" : "Đóng",
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -322,14 +334,14 @@ class _CustomDatePickerSheetState extends State<CustomDatePickerSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.check_rounded, size: 18),
-                        SizedBox(width: 6),
+                        const Icon(Icons.check_rounded, size: 18),
+                        const SizedBox(width: 6),
                         Text(
-                          "Xác nhận",
-                          style: TextStyle(
+                          isEn ? "Confirm" : "Xác nhận",
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                           ),

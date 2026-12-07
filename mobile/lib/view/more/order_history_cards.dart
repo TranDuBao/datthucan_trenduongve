@@ -895,9 +895,9 @@ class UnpaidOrderCard extends StatelessWidget {
                 color: const Color(0xFFFEF3C7),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
-                'Chưa thanh toán',
-                style: TextStyle(color: Color(0xFFD97706), fontSize: 11, fontWeight: FontWeight.w800),
+              child: Text(
+                context.l10n.orderStatusUnpaid,
+                style: const TextStyle(color: Color(0xFFD97706), fontSize: 11, fontWeight: FontWeight.w800),
               ),
             ),
           ),
@@ -912,14 +912,16 @@ class UnpaidOrderCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.25)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.pending_actions_rounded, color: Color(0xFFD97706), size: 18),
-                SizedBox(width: 8),
+                const Icon(Icons.pending_actions_rounded, color: Color(0xFFD97706), size: 18),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Đơn hàng chưa thanh toán VietQR • Quán chưa nhận đơn',
-                    style: TextStyle(
+                    Localizations.localeOf(context).languageCode == 'en'
+                        ? 'Unpaid VietQR order • Store has not accepted order'
+                        : 'Đơn hàng chưa thanh toán VietQR • Quán chưa nhận đơn',
+                    style: const TextStyle(
                       color: Color(0xFFB45309),
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -941,11 +943,11 @@ class UnpaidOrderCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onCancel,
                     icon: const Icon(Icons.close_rounded, color: Color(0xFFD92D20), size: 14),
-                    label: const Text(
-                      'Hủy đơn',
+                    label: Text(
+                      context.l10n.orderCancelButton,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Color(0xFFD92D20), fontSize: 12, fontWeight: FontWeight.w700),
+                      style: const TextStyle(color: Color(0xFFD92D20), fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 4),

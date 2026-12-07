@@ -76,10 +76,12 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
     }
   }
 
-  String _formatTimeLabel(TimeOfDay tod) {
+  String _formatTimeLabel(TimeOfDay tod, bool isEn) {
     final hourStr = tod.hour.toString().padLeft(2, '0');
     final minStr = tod.minute.toString().padLeft(2, '0');
-    final periodTag = tod.hour < 12 ? 'sáng' : (tod.hour < 18 ? 'chiều' : 'tối');
+    final periodTag = isEn
+        ? (tod.hour < 12 ? 'morning' : (tod.hour < 18 ? 'afternoon' : 'evening'))
+        : (tod.hour < 12 ? 'sáng' : (tod.hour < 18 ? 'chiều' : 'tối'));
     return "$hourStr:$minStr ($periodTag)";
   }
 
@@ -94,6 +96,7 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
     final now = DateTime.now();
 
     // Quick time presets
@@ -133,7 +136,7 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(
-                  "Hủy",
+                  isEn ? "Cancel" : "Hủy",
                   style: TextStyle(
                     color: isDark ? const Color(0xFFA0A5B5) : const Color(0xFF777777),
                     fontSize: 15,
@@ -144,7 +147,7 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
               Column(
                 children: [
                   Text(
-                    "Chọn giờ lấy",
+                    isEn ? "Select pickup time" : "Chọn giờ lấy",
                     style: TextStyle(
                       color: TColor.primaryTextOf(context),
                       fontSize: 17,
@@ -153,7 +156,7 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    "Ngày $dateStr",
+                    isEn ? "Date $dateStr" : "Ngày $dateStr",
                     style: TextStyle(
                       color: TColor.secondaryTextOf(context),
                       fontSize: 11,
@@ -166,9 +169,9 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
                   widget.onTimeSelected(_tempTime);
                   Navigator.pop(context);
                 },
-                child: const Text(
-                  "Xong",
-                  style: TextStyle(
+                child: Text(
+                  isEn ? "Done" : "Xong",
+                  style: const TextStyle(
                     color: Color(0xFFFC6011),
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -186,14 +189,14 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
             child: Row(
               children: [
                 _buildQuickChip(
-                  label: "+30 phút",
+                  label: isEn ? "+30 min" : "+30 phút",
                   isSelected: _isSameTime(_tempTime, plus30Min),
                   onTap: () => _updateTempTime(plus30Min),
                   isDark: isDark,
                 ),
                 const SizedBox(width: 8),
                 _buildQuickChip(
-                  label: "${_formatQuickTime(nowTime)} (Bây giờ)",
+                  label: "${_formatQuickTime(nowTime)} (${isEn ? 'Now' : 'Bây giờ'})",
                   isSelected: _isSameTime(_tempTime, nowTime),
                   onTap: () => _updateTempTime(nowTime),
                   isDark: isDark,
@@ -337,7 +340,9 @@ class _CustomTimePickerSheetState extends State<CustomTimePickerSheet> {
                   const Icon(Icons.check_rounded, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    "Xác nhận giờ lấy (${_formatTimeLabel(_tempTime)})",
+                    isEn
+                        ? "Confirm pickup time (${_formatTimeLabel(_tempTime, isEn)})"
+                        : "Xác nhận giờ lấy (${_formatTimeLabel(_tempTime, isEn)})",
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,

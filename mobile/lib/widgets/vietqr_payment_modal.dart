@@ -375,18 +375,18 @@ class _VietQRPaymentModalState extends State<VietQRPaymentModal>
                       borderRadius: BorderRadius.circular(24),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.credit_card_outlined,
                         size: 18,
                         color: Colors.white,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        'Tiếp tục thanh toán',
-                        style: TextStyle(
+                        context.l10n.vietqrContinuePaymentBtn,
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,

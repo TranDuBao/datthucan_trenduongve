@@ -43,11 +43,11 @@ class CartProvider extends ChangeNotifier {
   // Lưu thông tin tên/địa chỉ của từng quán đang có món trong giỏ
   final Map<int, RestaurantMeta> _restaurantMetas = {};
 
-  DateTime _selectedDate = DateTime.now();
-  TimeOfDay _selectedTime = TimeOfDay(
-    hour: (TimeOfDay.now().hour + (TimeOfDay.now().minute + 30 >= 60 ? 1 : 0)) % 24,
-    minute: (TimeOfDay.now().minute + 30) % 60,
-  );
+  static DateTime _defaultPickupDateTime() =>
+      DateTime.now().add(const Duration(minutes: 30));
+
+  DateTime _selectedDate = _defaultPickupDateTime();
+  TimeOfDay _selectedTime = TimeOfDay.fromDateTime(_defaultPickupDateTime());
 
   List<CartItemModel> get items => List.unmodifiable(_items);
 

@@ -14,6 +14,8 @@ import '../../widgets/payment_success_modal.dart';
 import '../../common_widget/smart_network_image.dart';
 import '../../widgets/single_restaurant_warning_modal.dart';
 import '../../widgets/guest_login_dialog.dart';
+import '../../widgets/custom_date_picker_sheet.dart';
+import '../../widgets/custom_time_picker_sheet.dart';
 import 'checkout_message_view.dart';
 import 'order_history_view.dart';
 import '../main_tabview/main_tabview.dart';
@@ -74,7 +76,6 @@ class _CheckoutViewState extends State<CheckoutView> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
     final pickupDateTime = cart.combinedPickupDateTime;
-    final timeStr = "${pickupDateTime.hour.toString().padLeft(2, '0')}:${pickupDateTime.minute.toString().padLeft(2, '0')} - ${pickupDateTime.day}/${pickupDateTime.month}/${pickupDateTime.year}";
     final restaurantIds = cart.restaurantIds;
 
     return PopScope(
@@ -300,15 +301,72 @@ class _CheckoutViewState extends State<CheckoutView> {
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: TColor.primary.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: TColor.primary.withOpacity(0.4)),
                       ),
-                      child: Text(
-                        timeStr,
-                        style: TextStyle(color: TColor.primaryTextOf(context), fontSize: 16, fontWeight: FontWeight.w800),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)),
+                              onTap: () {
+                                CustomTimePickerSheet.show(
+                                  context: context,
+                                  initialTime: cart.selectedTime,
+                                  selectedDate: cart.selectedDate,
+                                  onTimeSelected: (pickedTime) {
+                                    cart.setPickupTime(pickedTime);
+                                  },
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      "${pickupDateTime.hour.toString().padLeft(2, '0')}:${pickupDateTime.minute.toString().padLeft(2, '0')}",
+                                      style: TextStyle(color: TColor.primaryTextOf(context), fontSize: 16, fontWeight: FontWeight.w800),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Icon(Icons.edit_rounded, size: 15, color: TColor.primary),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: TColor.primary.withOpacity(0.3),
+                          ),
+                          InkWell(
+                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                            onTap: () {
+                              CustomDatePickerSheet.show(
+                                context: context,
+                                initialDate: cart.selectedDate,
+                                onDateSelected: (pickedDate) {
+                                  cart.setPickupDate(pickedDate);
+                                },
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.calendar_today_rounded, size: 15, color: TColor.primary),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    "${pickupDateTime.day}/${pickupDateTime.month}/${pickupDateTime.year}",
+                                    style: TextStyle(color: TColor.primaryTextOf(context), fontSize: 15, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
