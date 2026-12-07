@@ -177,7 +177,7 @@ class OrderService {
           if (token.isNotEmpty) 'Authorization': 'Bearer $token',
         },
         body: body,
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         final resJson = json.decode(response.body);

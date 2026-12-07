@@ -86,7 +86,7 @@ export class PayOSService {
                 'x-api-key': this.apiKey,
                 'Content-Length': Buffer.byteLength(payload),
               },
-              timeout: 10000,
+              timeout: 6000,
             },
             (res) => {
               let body = '';
@@ -121,7 +121,7 @@ export class PayOSService {
 
           req.on('timeout', () => {
             req.destroy();
-            console.error(`[PayOSService] [Error] Request timeout sau 10s`);
+            console.error(`[PayOSService] [Error] Request timeout sau 6s`);
             resolve(null);
           });
 
@@ -129,7 +129,9 @@ export class PayOSService {
           req.end();
         };
 
-        makeRequest(orderCode);
+        // Use unique orderCode on first attempt to avoid PayOS duplicate-orderCode retry roundtrip
+        const initialUniqueCode = Number(`${orderCode}${Date.now().toString().slice(-4)}`);
+        makeRequest(initialUniqueCode);
       } catch (err) {
         console.error(`[PayOSService] [Error] Unexpected exception:`, err);
         resolve(null);

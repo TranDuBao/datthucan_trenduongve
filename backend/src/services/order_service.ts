@@ -314,21 +314,24 @@ export class OrderService {
         ghiChu: savedOrder.ghiChu,
       });
 
-      // Persist & Emit Notifications for New Order
-      try {
-        if (savedOrder.maQuan) {
-          await NotificationService.getInstance().sendNotification({
+      // Persist & Emit Notifications in background so PayOS QR creation is not blocked by FCM calls
+      const notifPromises: Promise<unknown>[] = [];
+      if (savedOrder.maQuan) {
+        notifPromises.push(
+          NotificationService.getInstance().sendNotification({
             recipientId: savedOrder.maQuan,
             recipientRole: 'restaurant',
             type: 'order:created',
             title: 'Đơn hàng mới',
             body: `Đơn hàng mới #DH-${savedOrder.maDonHang} (${validatedItems.length} món). Tổng tiền: ${Number(savedOrder.tongTien).toLocaleString('vi-VN')}đ.`,
             data: { orderId: savedOrder.maDonHang, maQuan: savedOrder.maQuan, status: savedOrder.trangThai },
-          });
-        }
+          }),
+        );
+      }
 
-        if (userSub) {
-          await NotificationService.getInstance().sendNotification({
+      if (userSub) {
+        notifPromises.push(
+          NotificationService.getInstance().sendNotification({
             recipientId: userSub,
             recipientRole: 'user',
             type: 'order_created',
@@ -338,20 +341,24 @@ export class OrderService {
             bodyEn: `Your order #DH-${savedOrder.maDonHang} at ${store.tenQuan} has been placed successfully. The store will confirm soon.`,
             data: { orderId: String(savedOrder.maDonHang), maQuan: String(savedOrder.maQuan), status: savedOrder.trangThai },
             idempotencyKey: `order_created:${savedOrder.maDonHang}:user`,
-          });
-        }
+          }),
+        );
+      }
 
-        await NotificationService.getInstance().sendNotification({
+      notifPromises.push(
+        NotificationService.getInstance().sendNotification({
           recipientId: 0,
           recipientRole: 'admin',
           type: 'order:created',
           title: 'Đơn hàng mới trên hệ thống',
           body: `Đơn hàng mới #DH-${savedOrder.maDonHang} vừa được tạo tại quán ID ${savedOrder.maQuan}.`,
           data: { orderId: savedOrder.maDonHang, maQuan: savedOrder.maQuan },
-        });
-      } catch (notifErr) {
+        }),
+      );
+
+      void Promise.allSettled(notifPromises).catch((notifErr) => {
         console.error('[OrderService] Failed to send order:created notification:', notifErr);
-      }
+      });
     }
 
     if (savedOrder.maVoucher && savedOrder.maQuan) {
