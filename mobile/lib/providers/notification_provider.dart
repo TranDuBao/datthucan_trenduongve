@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../common/locator.dart';
-import '../common/sound_helper.dart';
 import '../common/user_role_helper.dart';
 import '../services/fcm_push_service.dart';
 import '../services/notification_service.dart';
@@ -22,6 +21,15 @@ class NotificationProvider extends ChangeNotifier {
   NotificationModel? get latestBannerNotification => _latestBannerNotification;
 
   bool _isInitialized = false;
+  final Map<String, DateTime> _recentEventKeys = {};
+
+  bool _shouldShowRealtimeAlert(String key) {
+    final now = DateTime.now();
+    _recentEventKeys.removeWhere((_, ts) => now.difference(ts).inSeconds > 15);
+    if (_recentEventKeys.containsKey(key)) return false;
+    _recentEventKeys[key] = now;
+    return true;
+  }
 
   void initialize() {
     if (UserRoleHelper.isGuest) return;
@@ -89,15 +97,20 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   void _handleNewNotification(dynamic data) {
-    SoundHelper.playNotificationSound();
+    if (UserRoleHelper.isGuest) return;
     if (data is Map<String, dynamic>) {
       final newNotif = NotificationModel.fromJson(data);
+      final dedupKey = newNotif.id > 0
+          ? 'notif:${newNotif.id}'
+          : 'notif:${newNotif.type}:${newNotif.title}:${newNotif.body}';
+      if (!_shouldShowRealtimeAlert(dedupKey)) return;
+
       _unreadCount += 1;
       _notifications.insert(0, newNotif);
       _latestBannerNotification = newNotif;
       notifyListeners();
 
-      // Hiển thị ngay lên thanh thông báo hệ thống của Android / iOS
+      // Hiển thị ngay lên thanh thông báo hệ thống (channel tự phát âm thanh 1 lần)
       FcmPushService.instance.showLocalNotification(
         id: newNotif.id,
         title: newNotif.title,
@@ -114,12 +127,16 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   void _handleOrderOrPaymentEvent(dynamic data) {
-    // When order status or payment updates, play sound & refresh
-    SoundHelper.playNotificationSound();
+    if (UserRoleHelper.isGuest) return;
     fetchUnreadCount();
     fetchNotifications(refresh: true);
 
     if (data is Map<String, dynamic>) {
+      final orderId = data['orderId'] ?? data['maDonHang'] ?? data['id'] ?? '';
+      final status = data['status'] ?? data['trangThai'] ?? '';
+      final dedupKey = 'order:$orderId:$status';
+      if (orderId.toString().isNotEmpty && !_shouldShowRealtimeAlert(dedupKey)) return;
+
       final title = data['title'] ?? 'Cập nhật đơn hàng';
       final body = data['body'] ?? data['message'] ?? 'Đơn hàng của bạn vừa có cập nhật mới';
       FcmPushService.instance.showLocalNotification(
@@ -132,11 +149,16 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   void _handleReservationEvent(dynamic data) {
-    SoundHelper.playNotificationSound();
+    if (UserRoleHelper.isGuest) return;
     fetchUnreadCount();
     fetchNotifications(refresh: true);
 
     if (data is Map<String, dynamic>) {
+      final resId = data['reservationId'] ?? data['maDatBan'] ?? data['id'] ?? '';
+      final status = data['status'] ?? data['trangThai'] ?? '';
+      final dedupKey = 'res:$resId:$status';
+      if (resId.toString().isNotEmpty && !_shouldShowRealtimeAlert(dedupKey)) return;
+
       final title = data['title'] ?? 'Cập nhật đặt bàn';
       final body = data['body'] ?? data['message'] ?? 'Lịch đặt bàn của bạn vừa có cập nhật mới';
       FcmPushService.instance.showLocalNotification(
@@ -153,8 +175,14 @@ class NotificationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Dọn sạch toàn bộ dữ liệu thông báo trong bộ nhớ khi người dùng đăng xuất
+  /// Dọn sạch toàn bộ dữ liệu thông báo trong bộ nhớ và gỡ listener socket khi người dùng đăng xuất
   void clearAllData() {
+    _socketService.offNotifications(_handleNewNotification);
+    _socketService.unsubscribe('order:status_changed', _handleOrderOrPaymentEvent);
+    _socketService.unsubscribe('payment:confirmed', _handleOrderOrPaymentEvent);
+    _socketService.unsubscribe('reservation:status_changed', _handleReservationEvent);
+    _socketService.unsubscribe('reservation:created', _handleReservationEvent);
+    _recentEventKeys.clear();
     _notifications = [];
     _unreadCount = 0;
     _latestBannerNotification = null;

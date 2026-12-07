@@ -1,4 +1,4 @@
-import { In, LessThan } from 'typeorm';
+import { In, LessThan, MoreThan } from 'typeorm';
 import { AppDataSource } from '../config/database';
 import { DonHangModel } from '../models/don_hang_model';
 import { ChiTietDonHangModel } from '../models/chi_tiet_don_hang_model';
@@ -111,6 +111,56 @@ export class OrderService {
     const dbFoods = await this.foodRepo.find({ where: { maMonAn: In(foodIds) } });
     const foodMap = new Map<number, MonAnModel>();
     for (const f of dbFoods) foodMap.set(f.maMonAn, f);
+
+    // Chống tạo trùng đơn CHO_THANH_TOAN khi người dùng bấm lại hoặc timeout ở lần 1 (trong vòng 90 giây)
+    if (isOnlinePayment) {
+      const recentWindow = new Date(Date.now() - 90 * 1000);
+      const recentUnpaidOrders = await this.donHangRepo.find({
+        where: {
+          maKhachHang: validKhachHangId,
+          maQuan: dto.maQuan,
+          trangThai: 'CHO_THANH_TOAN',
+          thoiGianDat: MoreThan(recentWindow),
+        },
+        order: { thoiGianDat: 'DESC' },
+      });
+
+      const requestedSig = [...dto.items]
+        .map((i) => `${Number(i.maMonAn)}:${Number(i.soLuong || 1)}`)
+        .sort()
+        .join('|');
+
+      for (const recentOrder of recentUnpaidOrders) {
+        const existingItems = await this.chiTietDonRepo.find({
+          where: { maDonHang: recentOrder.maDonHang },
+        });
+        const existingSig = [...existingItems]
+          .map((i) => `${Number(i.maMonAn)}:${Number(i.soLuong)}`)
+          .sort()
+          .join('|');
+
+        if (existingSig === requestedSig) {
+          const existingPayment = await this.thanhToanRepo.findOne({
+            where: { maDonHang: recentOrder.maDonHang },
+          });
+          if (existingPayment) {
+            const reusedPaymentData = await this.buildOnlinePaymentData(
+              recentOrder,
+              existingPayment,
+              store,
+              Number(recentOrder.tongTien),
+            );
+            return this.formatCreatedOrderResponse(
+              recentOrder,
+              store,
+              existingItems,
+              foodMap,
+              reusedPaymentData,
+            );
+          }
+        }
+      }
+    }
 
     let itemsSubTotal = 0;
     const validatedItems: { maMonAn: number; tenMonAn: string; gia: number; soLuong: number; ghiChu?: string }[] = [];
@@ -369,62 +419,86 @@ export class OrderService {
       });
     }
 
-    let paymentData: any = null;
-    if (isOnline && thanhToan) {
-      // 1. Tạo Payment Link chính thức từ PayOS để nhận Webhook TỨC THÌ (1-2s)
-      const payosResult = await PayOSService.createPaymentLink({
-        orderCode: savedOrder.maDonHang,
-        amount: finalTotal,
-        description: `DH${savedOrder.maDonHang}`,
-      });
+    const paymentData =
+      isOnline && thanhToan
+        ? await this.buildOnlinePaymentData(savedOrder, thanhToan, store, finalTotal)
+        : null;
 
-      if (payosResult) {
-        if (payosResult.orderCode && thanhToan) {
-          thanhToan.taiKhoanThanhToan = String(payosResult.orderCode);
-          await this.thanhToanRepo.save(thanhToan).catch(() => {});
-        }
-        const transferContent = payosResult.description;
-        // Sử dụng QR chuẩn từ PayOS
-        const qrUrl = `https://img.vietqr.io/image/${payosResult.bin}-${payosResult.accountNumber}-compact2.png?amount=${Math.round(finalTotal)}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(payosResult.accountName)}`;
+    return this.formatCreatedOrderResponse(
+      savedOrder,
+      store,
+      itemEntities,
+      foodMap,
+      paymentData,
+    );
+  }
 
-        paymentData = {
-          maThanhToan: thanhToan.maThanhToan,
-          loaiThanhToan: savedOrder.phuongThucThanhToan,
-          soTien: finalTotal,
-          trangThai: thanhToan.trangThai,
-          bankName: payosResult.bin,
-          accountNumber: payosResult.accountNumber,
-          accountName: payosResult.accountName,
-          transferContent,
-          qrUrl,
-        };
-      } else {
-        // Fallback tài khoản ngân hàng của quán nếu PayOS gặp lỗi
-        const rawBank = (store.tenNganHang || '').trim();
-        const match = rawBank.match(/\(([^)]+)\)/);
-        const bankId = match ? match[1].trim() : rawBank;
-        const accountNo = (store.soTaiKhoanNganHang || '').trim();
-        const accountName = (store.tenChuTaiKhoan || store.tenQuan || '').trim();
+  private async buildOnlinePaymentData(
+    savedOrder: DonHangModel,
+    thanhToan: ThanhToanModel,
+    store: CuaHangModel,
+    finalTotal: number,
+  ) {
+    const payosResult = await PayOSService.createPaymentLink({
+      orderCode: savedOrder.maDonHang,
+      amount: finalTotal,
+      description: `DH${savedOrder.maDonHang}`,
+    });
 
-        if (bankId && accountNo) {
-          const transferContent = `DH${savedOrder.maDonHang}`;
-          const qrUrl = `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${Math.round(finalTotal)}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
-
-          paymentData = {
-            maThanhToan: thanhToan.maThanhToan,
-            loaiThanhToan: savedOrder.phuongThucThanhToan,
-            soTien: finalTotal,
-            trangThai: thanhToan.trangThai,
-            bankName: bankId,
-            accountNumber: accountNo,
-            accountName: accountName,
-            transferContent,
-            qrUrl,
-          };
-        }
+    if (payosResult) {
+      if (payosResult.orderCode && thanhToan) {
+        thanhToan.taiKhoanThanhToan = String(payosResult.orderCode);
+        await this.thanhToanRepo.save(thanhToan).catch(() => {});
       }
+      const transferContent = payosResult.description;
+      const qrUrl = `https://img.vietqr.io/image/${payosResult.bin}-${payosResult.accountNumber}-compact2.png?amount=${Math.round(finalTotal)}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(payosResult.accountName)}`;
+
+      return {
+        maThanhToan: thanhToan.maThanhToan,
+        loaiThanhToan: savedOrder.phuongThucThanhToan,
+        soTien: finalTotal,
+        trangThai: thanhToan.trangThai,
+        bankName: payosResult.bin,
+        accountNumber: payosResult.accountNumber,
+        accountName: payosResult.accountName,
+        transferContent,
+        qrUrl,
+      };
     }
 
+    // Fallback tài khoản ngân hàng của quán nếu PayOS gặp lỗi
+    const rawBank = (store.tenNganHang || '').trim();
+    const match = rawBank.match(/\(([^)]+)\)/);
+    const bankId = match ? match[1].trim() : rawBank;
+    const accountNo = (store.soTaiKhoanNganHang || '').trim();
+    const accountName = (store.tenChuTaiKhoan || store.tenQuan || '').trim();
+
+    if (bankId && accountNo) {
+      const transferContent = `DH${savedOrder.maDonHang}`;
+      const qrUrl = `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${Math.round(finalTotal)}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
+
+      return {
+        maThanhToan: thanhToan.maThanhToan,
+        loaiThanhToan: savedOrder.phuongThucThanhToan,
+        soTien: finalTotal,
+        trangThai: thanhToan.trangThai,
+        bankName: bankId,
+        accountNumber: accountNo,
+        accountName: accountName,
+        transferContent,
+        qrUrl,
+      };
+    }
+    return null;
+  }
+
+  private formatCreatedOrderResponse(
+    savedOrder: DonHangModel,
+    store: CuaHangModel,
+    itemEntities: ChiTietDonHangModel[],
+    foodMap: Map<number, MonAnModel>,
+    paymentData: any,
+  ) {
     return {
       orderId: savedOrder.maDonHang,
       maDonHang: savedOrder.maDonHang,
@@ -447,8 +521,8 @@ export class OrderService {
         tenMonAn: item.tenMonAn,
         soLuong: item.soLuong,
         gia: Number(item.gia),
-        img: foodMap.get(item.maMonAn)?.img || '',
-        image: foodMap.get(item.maMonAn)?.img || '',
+        img: item.maMonAn ? (foodMap.get(item.maMonAn)?.img || '') : '',
+        image: item.maMonAn ? (foodMap.get(item.maMonAn)?.img || '') : '',
       })),
       payment: paymentData,
     };

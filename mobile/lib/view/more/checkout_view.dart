@@ -623,6 +623,7 @@ class _CheckoutViewState extends State<CheckoutView> {
 
   /// Tách đơn theo quán → gọi API song song → hiển thị kết quả lần lượt.
   Future<void> _handlePlaceOrders() async {
+    if (isSubmitting) return;
     if (GuestLoginDialog.checkGuestAndPrompt(
       context,
       featureName: "đặt hàng",

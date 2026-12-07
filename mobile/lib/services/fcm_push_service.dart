@@ -10,7 +10,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../common/color_extension.dart';
 import '../common/globs.dart';
 import '../common/locator.dart';
-import '../common/sound_helper.dart';
 import '../view/more/notification_view.dart';
 import '../view/more/order_history_view.dart';
 import '../providers/notification_provider.dart';
@@ -122,7 +121,6 @@ class FcmPushService {
     // A. Foreground message listener
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint('[FCM Foreground] Got message: ${message.notification?.title}');
-      SoundHelper.playNotificationSound();
 
       final notification = message.notification;
       final data = message.data;

@@ -452,8 +452,8 @@ export class RealtimeService {
       } else if (role === 'restaurant') {
         this.io.to(`restaurant:${recipientId}`).emit(REALTIME_EVENTS.NOTIFICATION_NEW, payload);
       } else {
-        // Customer / User
-        this.io.to(`customer:${recipientId}`).emit(REALTIME_EVENTS.NOTIFICATION_NEW, payload);
+        // Customer / User notifications are keyed by maTaiKhoan (user:{id}, account:{id}).
+        // Never emit to customer:{maKhachHang} here to avoid ID collision between maKhachHang and maTaiKhoan.
         this.io.to(`user:${recipientId}`).emit(REALTIME_EVENTS.NOTIFICATION_NEW, payload);
         this.io.to(`account:${recipientId}`).emit(REALTIME_EVENTS.NOTIFICATION_NEW, payload);
       }

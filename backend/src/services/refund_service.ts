@@ -335,15 +335,20 @@ export class RefundService {
           data: { orderId: maDonHang, maQuan: result.order.maQuan, status: 'DA_HUY' },
         });
       } else if (result.order.maKhachHang) {
-        // Quán hủy -> Thông báo khách
-        await NotificationService.getInstance().sendNotification({
-          recipientId: result.order.maKhachHang,
-          recipientRole: 'user',
-          type: 'order:cancelled',
-          title: 'Đơn hàng đã bị hủy',
-          body: `${tenQuan} đã hủy đơn #${maDonHang}.${result.isPaid ? ` Hệ thống đang xử lý hoàn trả ${amountStr} về tài khoản của bạn.` : ''} Lý do: ${cancellationReason}`,
-          data: { orderId: maDonHang, maQuan: result.order.maQuan, status: 'DA_HUY' },
+        // Quán hủy -> Thông báo khách (tra maTaiKhoan thay vì maKhachHang)
+        const kh = await AppDataSource.getRepository(KhachHangModel).findOne({
+          where: { maKhachHang: result.order.maKhachHang },
         });
+        if (kh?.maTaiKhoan) {
+          await NotificationService.getInstance().sendNotification({
+            recipientId: kh.maTaiKhoan,
+            recipientRole: 'user',
+            type: 'order:cancelled',
+            title: 'Đơn hàng đã bị hủy',
+            body: `${tenQuan} đã hủy đơn #${maDonHang}.${result.isPaid ? ` Hệ thống đang xử lý hoàn trả ${amountStr} về tài khoản của bạn.` : ''} Lý do: ${cancellationReason}`,
+            data: { orderId: maDonHang, maQuan: result.order.maQuan, status: 'DA_HUY' },
+          });
+        }
       }
 
       // Thông báo Admin để đối soát hoàn tiền

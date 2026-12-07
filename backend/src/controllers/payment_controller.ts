@@ -16,6 +16,12 @@ export class PaymentController {
   private khachHangRepo = AppDataSource.getRepository(KhachHangModel);
   private storeRepo = AppDataSource.getRepository(CuaHangModel);
 
+  private async resolveCustomerAccountId(maKhachHang?: number | null): Promise<number | null> {
+    if (!maKhachHang) return null;
+    const kh = await this.khachHangRepo.findOne({ where: { maKhachHang } });
+    return kh?.maTaiKhoan ? Number(kh.maTaiKhoan) : null;
+  }
+
   /**
    * Safe status check endpoint for Frontend (Syncs directly with PayOS gateway)
    * If webhook was delayed or missed, this actively verifies with PayOS and confirms the order immediately!
@@ -150,11 +156,12 @@ export class PaymentController {
               }
             } catch (_) {}
 
-            // 4. Thông báo cho khách hàng
-            if (order.maKhachHang) {
+            // 4. Thông báo cho khách hàng (dùng maTaiKhoan thay vì maKhachHang)
+            const customerUserId = await this.resolveCustomerAccountId(order.maKhachHang);
+            if (customerUserId) {
               try {
                 await NotificationService.getInstance().sendNotification({
-                  recipientId: order.maKhachHang,
+                  recipientId: customerUserId,
                   recipientRole: 'user',
                   type: 'payment:confirmed',
                   title: 'Thanh toán thành công',
@@ -456,10 +463,11 @@ export class PaymentController {
               data: { orderId: targetOrderId, maQuan: result.order.maQuan },
             });
 
-            // 5. Send Notification to Customer
-            if (result.order.maKhachHang) {
+            // 5. Send Notification to Customer (resolve maTaiKhoan)
+            const customerUserId = await this.resolveCustomerAccountId(result.order.maKhachHang);
+            if (customerUserId) {
               await NotificationService.getInstance().sendNotification({
-                recipientId: result.order.maKhachHang,
+                recipientId: customerUserId,
                 recipientRole: 'user',
                 type: 'payment:confirmed',
                 title: 'Thanh toán thành công',
@@ -551,10 +559,11 @@ export class PaymentController {
         order.maKhachHang
       );
 
-      if (order.maKhachHang) {
+      const customerUserId = await this.resolveCustomerAccountId(order.maKhachHang);
+      if (customerUserId) {
         try {
           await NotificationService.getInstance().sendNotification({
-            recipientId: order.maKhachHang,
+            recipientId: customerUserId,
             recipientRole: 'user',
             type: 'payment:confirmed',
             title: 'Thanh toán thành công',
