@@ -238,7 +238,7 @@ flutter run
 
 - **Đề Tài:** Ứng Dụng Tối Ưu Lộ Trình Đặt Đồ Ăn & Mua Sắm Tiện Đường Về (Food Route)
 - **Hệ Thống:** Khóa Luận Tốt Nghiệp Chuyên Ngành Hệ Thống Thông Tin (KLTN)
-- **Tác Giả:** Trần Dũ Bảo & Dương Minh Quốc Bảo ([@TranDuBao](https://github.com/TranDuBao) [@DuongMinhQuocBao](https://github.com/Anh3DaoPhay))
+- **Tác Giả:** Trần Dũ Bảo ([@TranDuBao](https://github.com/TranDuBao)
 - **Mã Nguồn Repository:** [https://github.com/TranDuBao/datthucan_trenduongve](https://github.com/TranDuBao/datthucan_trenduongve)
 
 ---
