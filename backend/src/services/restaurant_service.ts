@@ -772,7 +772,8 @@ function matchFoodQuery(targetText: string, query: string): boolean {
         }
       }
 
-      if (minDistance <= maxDistanceMeters) {
+      const DISTANCE_EPSILON_METERS = 1e-6;
+      if (minDistance <= maxDistanceMeters + DISTANCE_EPSILON_METERS) {
         const matchedFoods = matchingFoodsMap.get(store.maQuan) || [];
         // Strict guard: if user searches for a food keyword, discard stores with 0 matching dishes
         if (cleanKw.length > 0 && matchedFoods.length === 0) {

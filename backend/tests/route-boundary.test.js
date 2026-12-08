@@ -61,16 +61,27 @@ const { RestaurantService } = require('../dist/services/restaurant_service');
 
   const raw800 = ((baseLat + 800 / 110540) - baseLat) * 110540;
 
+  const checks = [
+    ['[1] 500m  (nguong 800m)  :', res800.some((s) => s.tenQuan === 'Store_500m'), 'Thuoc tap ung vien', ''],
+    ['[2] 799m  (nguong 800m)  :', res800.some((s) => s.tenQuan === 'Store_799m'), 'Thuoc tap ung vien', ''],
+    ['[3] 800m  (nguong 800m)  :', res800.some((s) => s.tenQuan === 'Store_800m'), 'Thuoc tap ung vien (dung sai float64)', `Bi loai do sai so float64: ${raw800} m > 800`],
+    ['[4] 801m  (nguong 800m)  :', !res800.some((s) => s.tenQuan === 'Store_801m'), 'Ngoai tap ung vien', ''],
+    ['[5] 1499m (nguong 1500m) :', res1500.some((s) => s.tenQuan === 'Store_1499m'), 'Thuoc tap ung vien', ''],
+    ['[6] 1500m (nguong 1500m) :', res1500.some((s) => s.tenQuan === 'Store_1500m'), 'Thuoc tap ung vien', ''],
+    ['[7] 1501m (nguong 1500m) :', !res1500.some((s) => s.tenQuan === 'Store_1501m'), 'Ngoai tap ung vien', ''],
+    ['[8] Khong co cua hang    :', resEmpty.length === 0, 'Danh sach rong []', ''],
+  ];
+
   console.log('=== KIEM THU RANH GIOI KHOANG CACH (8 KICH BAN) ===');
-  console.log('[1] 500m  (nguong 800m)  :', res800.some((s) => s.tenQuan === 'Store_500m') ? 'PASS (Thuoc tap ung vien)' : 'FAIL');
-  console.log('[2] 799m  (nguong 800m)  :', res800.some((s) => s.tenQuan === 'Store_799m') ? 'PASS (Thuoc tap ung vien)' : 'FAIL');
-  console.log('[3] 800m  (nguong 800m)  :', res800.some((s) => s.tenQuan === 'Store_800m') ? 'PASS' : `FAIL (Bi loai do sai so float64: ${raw800} m > 800)`);
-  console.log('[4] 801m  (nguong 800m)  :', !res800.some((s) => s.tenQuan === 'Store_801m') ? 'PASS (Ngoai tap ung vien)' : 'FAIL');
-  console.log('[5] 1499m (nguong 1500m) :', res1500.some((s) => s.tenQuan === 'Store_1499m') ? 'PASS (Thuoc tap ung vien)' : 'FAIL');
-  console.log('[6] 1500m (nguong 1500m) :', res1500.some((s) => s.tenQuan === 'Store_1500m') ? 'PASS (Thuoc tap ung vien)' : 'FAIL');
-  console.log('[7] 1501m (nguong 1500m) :', !res1500.some((s) => s.tenQuan === 'Store_1501m') ? 'PASS (Ngoai tap ung vien)' : 'FAIL');
-  console.log('[8] Khong co cua hang    :', resEmpty.length === 0 ? 'PASS (Danh sach rong [])' : 'FAIL');
+  for (const [label, ok, passDetail, failDetail] of checks) {
+    const suffix = ok ? passDetail : failDetail;
+    console.log(label, ok ? (suffix ? `PASS (${suffix})` : 'PASS') : (suffix ? `FAIL (${suffix})` : 'FAIL'));
+  }
+  const passCount = checks.filter(([, ok]) => ok).length;
+  const total = checks.length;
+  const failCount = total - passCount;
   console.log('--------------------------------------------------');
-  console.log('Tong ket: 7/8 PASS (87.5%) | 1/8 FAIL (12.5%)');
+  console.log(`Tong ket: ${passCount}/${total} PASS (${((passCount / total) * 100).toFixed(1)}%) | ${failCount}/${total} FAIL (${((failCount / total) * 100).toFixed(1)}%)`);
+  if (failCount > 0) process.exitCode = 1;
 })();
 
