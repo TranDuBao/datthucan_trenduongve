@@ -5,8 +5,122 @@ import 'package:latlong2/latlong.dart';
 import '../models/place_model.dart';
 import '../config/api_config.dart';
 
+class _CachedSearchEntry {
+  final List<PlaceModel> results;
+  final DateTime expiresAt;
+  const _CachedSearchEntry(this.results, this.expiresAt);
+}
+
 class PlacesService {
-  /// Tìm kiếm địa điểm với 3 tầng tự động: TomTom Search → Photon OSM → Nominatim OSM
+  static const Duration _searchTimeout = Duration(seconds: 4);
+  static const Duration _reverseTimeout = Duration(seconds: 5);
+  static const int maxCacheEntries = 30;
+  static const Duration _cacheTtl = Duration(minutes: 10);
+
+  // Bounded LRU cache trong RAM: giới hạn tối đa maxCacheEntries mục để không bao giờ tràn bộ nhớ
+  final Map<String, _CachedSearchEntry> _searchCache = {};
+
+  @visibleForTesting
+  int get cacheLength => _searchCache.length;
+
+  @visibleForTesting
+  List<PlaceModel>? readCacheForTest(String key) {
+    final entry = _searchCache[key];
+    if (entry == null) return null;
+    if (DateTime.now().isAfter(entry.expiresAt)) {
+      _searchCache.remove(key);
+      return null;
+    }
+    // Làm mới vị trí LRU
+    _searchCache.remove(key);
+    _searchCache[key] = entry;
+    return entry.results;
+  }
+
+  @visibleForTesting
+  void writeCacheForTest(String key, List<PlaceModel> results) {
+    if (results.isEmpty) return;
+    _searchCache.remove(key);
+    while (_searchCache.length >= maxCacheEntries) {
+      _searchCache.remove(_searchCache.keys.first);
+    }
+    _searchCache[key] = _CachedSearchEntry(
+      List.unmodifiable(results),
+      DateTime.now().add(_cacheTtl),
+    );
+  }
+
+  /// Bỏ dấu tiếng Việt để so khớp từ khóa không dấu chính xác
+  @visibleForTesting
+  static String normalizeVi(String input) {
+    var s = input.toLowerCase().trim();
+    const withDiacritics =
+        'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+    const withoutDiacritics =
+        'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      final ch = s[i];
+      final idx = withDiacritics.indexOf(ch);
+      buf.write(idx >= 0 ? withoutDiacritics[idx] : ch);
+    }
+    return buf
+        .toString()
+        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  /// Chấm điểm mức độ khớp giữa kết quả và truy vấn (ưu tiên khớp đủ từ khóa và khớp ở tên)
+  @visibleForTesting
+  static int scoreMatch(PlaceModel place, String normQuery, List<String> tokens) {
+    if (tokens.isEmpty) return 0;
+    final normName = normalizeVi(place.name);
+    final normAll = '$normName ${normalizeVi(place.address)}';
+
+    int score = 0;
+    int matchedTokens = 0;
+    for (final t in tokens) {
+      if (normName.contains(t)) {
+        matchedTokens++;
+        score += 3;
+      } else if (normAll.contains(t)) {
+        matchedTokens++;
+        score += 1;
+      }
+    }
+    if (normName.contains(normQuery)) {
+      score += 10;
+    } else if (normAll.contains(normQuery)) {
+      score += 5;
+    }
+    if (matchedTokens == tokens.length) {
+      score += 8;
+    }
+    return score;
+  }
+
+  @visibleForTesting
+  static bool hasStrongMatch(
+    List<PlaceModel> list,
+    String normQuery,
+    List<String> tokens,
+  ) {
+    if (list.isEmpty || tokens.isEmpty) return false;
+    final requiredMatches = tokens.length;
+    for (final p in list) {
+      final normAll = normalizeVi('${p.name} ${p.address}');
+      if (normAll.contains(normQuery)) return true;
+      int hits = 0;
+      for (final t in tokens) {
+        if (normAll.contains(t)) hits++;
+      }
+      if (hits >= requiredMatches) return true;
+    }
+    return false;
+  }
+
+  /// Tìm kiếm địa điểm với 3 tầng: TomTom Search → song song Photon OSM & Nominatim OSM (có timeout 4s & xếp hạng khớp từ khóa)
   Future<List<PlaceModel>> getAutocompleteSuggestions(
     String input, {
     LatLng? biasLocation,
@@ -14,9 +128,22 @@ class PlacesService {
     final queryText = input.trim();
     if (queryText.isEmpty) return [];
 
-    List<PlaceModel> results = [];
+    final normQuery = normalizeVi(queryText);
+    final tokens = normQuery.split(' ').where((t) => t.length >= 2).toList();
+    final biasKey = biasLocation != null
+        ? '${biasLocation.latitude.toStringAsFixed(2)},${biasLocation.longitude.toStringAsFixed(2)}'
+        : 'none';
+    final cacheKey = '$normQuery|$biasKey';
 
-    // 1. Thử tìm bằng TomTom API
+    final cached = readCacheForTest(cacheKey);
+    if (cached != null) {
+      debugPrint('[PlacesService] [Cache Hit] "$queryText" (${cached.length} kết quả)');
+      return cached;
+    }
+
+    List<PlaceModel> tomTomList = [];
+
+    // 1. Thử tìm bằng TomTom API (timeout 4s)
     final apiKey = ApiConfig.tomTomApiKey;
     if (apiKey.isNotEmpty && apiKey != 'YOUR_TOMTOM_API_KEY_HERE') {
       final queryParams = <String, String>{
@@ -37,45 +164,67 @@ class PlacesService {
         queryParams['lon'] = biasLocation.longitude.toString();
       }
 
-      // Encode queryText đúng chuẩn URL path
       final encodedPath = Uri.encodeComponent(queryText);
       final uri = Uri.parse(
         'https://api.tomtom.com/search/2/search/$encodedPath.json',
       ).replace(queryParameters: queryParams);
 
       try {
-        debugPrint('[PlacesService] [Info] TomTom Search URI: $uri');
-        final response = await http.get(uri);
+        debugPrint('[PlacesService] [Info] TomTom Search: "$queryText"');
+        final response = await http.get(uri).timeout(_searchTimeout);
 
         if (response.statusCode == 200) {
           final Map<String, dynamic> data =
               json.decode(utf8.decode(response.bodyBytes));
           final List<dynamic> tomTomResults = data['results'] as List? ?? [];
-          results = tomTomResults
+          tomTomList = tomTomResults
               .map((item) =>
                   PlaceModel.fromTomTomJson(item as Map<String, dynamic>))
               .toList();
-          debugPrint('   → TomTom trả về ${results.length} kết quả');
+          debugPrint('   → TomTom trả về ${tomTomList.length} kết quả');
         } else {
-          debugPrint('[PlacesService] [Error] TomTom Search status: ${response.statusCode} - ${response.body}');
+          debugPrint('[PlacesService] [Error] TomTom Search status: ${response.statusCode}');
         }
       } catch (e) {
         debugPrint('[PlacesService] [Error] PlacesService TomTom search error: $e');
       }
     }
 
-    // 2. Nếu TomTom trả về rỗng (hoặc gõ tiếng Việt không dấu như "dai hoc"), 
-    //    tự động Fallback sang Photon OpenStreetMap Search API
-    if (results.isEmpty) {
-      results = await _searchPhoton(queryText, biasLocation: biasLocation);
+    // 2. Nếu TomTom rỗng hoặc không có kết quả khớp đủ từ khóa (VD: gõ không dấu "dai hoc cong nghiep"),
+    //    gọi song song Photon + Nominatim để lấy kết quả nhanh và chính xác hơn
+    List<PlaceModel> combined = List.of(tomTomList);
+    if (!hasStrongMatch(tomTomList, normQuery, tokens)) {
+      final fallbackLists = await Future.wait([
+        _searchPhoton(queryText, biasLocation: biasLocation),
+        _searchNominatim(queryText),
+      ]);
+      for (final list in fallbackLists) {
+        combined.addAll(list);
+      }
     }
 
-    // 3. Nếu vẫn rỗng, fallback sang Nominatim OpenStreetMap Search
-    if (results.isEmpty) {
-      results = await _searchNominatim(queryText);
+    if (combined.isEmpty) return [];
+
+    // Gộp trùng lặp theo tên chuẩn hóa + tọa độ gần nhau, rồi sắp xếp theo độ khớp từ khóa
+    final seen = <String>{};
+    final deduped = <PlaceModel>[];
+    for (final p in combined) {
+      final key =
+          '${normalizeVi(p.name)}_${p.latLng.latitude.toStringAsFixed(3)}_${p.latLng.longitude.toStringAsFixed(3)}';
+      if (seen.add(key)) {
+        deduped.add(p);
+      }
     }
 
-    return results;
+    deduped.sort((a, b) {
+      final sb = scoreMatch(b, normQuery, tokens);
+      final sa = scoreMatch(a, normQuery, tokens);
+      return sb.compareTo(sa);
+    });
+
+    final finalResults = deduped.take(10).toList();
+    writeCacheForTest(cacheKey, finalResults);
+    return finalResults;
   }
 
   /// Photon (OpenStreetMap) Search Fallback — kèm User-Agent header (tránh lỗi HTTP 403)
@@ -94,7 +243,7 @@ class PlacesService {
           'User-Agent': 'Mozilla/5.0 (Mobile; FlutterApp/1.0; FoodDelivery)',
           'Accept': 'application/json',
         },
-      );
+      ).timeout(_searchTimeout);
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data =
@@ -104,6 +253,11 @@ class PlacesService {
         return features
             .map((item) =>
                 PlaceModel.fromPhotonJson(item as Map<String, dynamic>))
+            .where((p) =>
+                p.latLng.latitude >= 8.0 &&
+                p.latLng.latitude <= 24.0 &&
+                p.latLng.longitude >= 102.0 &&
+                p.latLng.longitude <= 110.0)
             .toList();
       } else {
         debugPrint('[PlacesService] [Error] Photon Search status: ${response.statusCode}');
@@ -128,7 +282,7 @@ class PlacesService {
           'User-Agent': 'FoodDeliveryApp/1.0 (contact@fooddelivery.app)',
           'Accept-Language': 'vi-VN,vi;q=0.9',
         },
-      );
+      ).timeout(_searchTimeout);
 
       if (response.statusCode == 200) {
         final List<dynamic> list = json.decode(utf8.decode(response.bodyBytes));
@@ -169,7 +323,7 @@ class PlacesService {
 
       try {
         debugPrint('[PlacesService] [Info] TomTom Reverse: ${latLng.latitude}, ${latLng.longitude}');
-        final response = await http.get(uri);
+        final response = await http.get(uri).timeout(_reverseTimeout);
 
         if (response.statusCode == 200) {
           final Map<String, dynamic> data =
@@ -203,7 +357,7 @@ class PlacesService {
           'User-Agent': 'FoodDeliveryApp/1.0 (contact@fooddelivery.app)',
           'Accept-Language': 'vi-VN,vi;q=0.9',
         },
-      );
+      ).timeout(_reverseTimeout);
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> map = json.decode(utf8.decode(response.bodyBytes));

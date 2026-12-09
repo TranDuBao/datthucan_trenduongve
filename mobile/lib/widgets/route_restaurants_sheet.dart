@@ -171,6 +171,11 @@ class RouteRestaurantsSheet extends StatelessWidget {
                       }
 
                       final bool isDineIn = provider.foodRouteOption == FoodRouteOption.dineIn;
+                      void handleViewRoute() {
+                        Navigator.pop(ctx);
+                        provider.selectStopoverRestaurant(Map<String, dynamic>.from(r));
+                      }
+
                       void handleRestaurantAction() {
                         Navigator.pop(ctx);
                         if (isDineIn) {
@@ -305,30 +310,50 @@ class RouteRestaurantsSheet extends StatelessWidget {
                                         runSpacing: 4,
                                         crossAxisAlignment: WrapCrossAlignment.center,
                                         children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFECFDF5),
-                                              borderRadius: BorderRadius.circular(6),
-                                              border: Border.all(color: const Color(0xFFA7F3D0)),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Icon(Icons.north_east_rounded, size: 11, color: Color(0xFF059669)),
-                                                const SizedBox(width: 3),
-                                                Text(
-                                                  dist > 0
-                                                      ? ctx.l10n.routeDetourMeters(dist)
-                                                      : ctx.l10n.routeOnRoute,
-                                                  style: GoogleFonts.outfit(
-                                                    color: const Color(0xFF059669),
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
+                                          Builder(
+                                            builder: (_) {
+                                              final bool isVeryConvenient = dist <= 150;
+                                              final bool isConvenient = dist <= 400;
+                                              final Color bgColor = isVeryConvenient
+                                                  ? const Color(0xFFECFDF5)
+                                                  : (isConvenient ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB));
+                                              final Color borderColor = isVeryConvenient
+                                                  ? const Color(0xFFA7F3D0)
+                                                  : (isConvenient ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A));
+                                              final Color textColor = isVeryConvenient
+                                                  ? const Color(0xFF059669)
+                                                  : (isConvenient ? const Color(0xFF15803D) : const Color(0xFFD97706));
+                                              final String label = dist <= 0
+                                                  ? 'Rất tiện • ${ctx.l10n.routeOnRoute}'
+                                                  : isVeryConvenient
+                                                      ? 'Rất tiện • ${ctx.l10n.routeDetourMeters(dist)}'
+                                                      : isConvenient
+                                                          ? 'Tiện đường • ${ctx.l10n.routeDetourMeters(dist)}'
+                                                          : ctx.l10n.routeDetourMeters(dist);
+                                              return Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: bgColor,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                  border: Border.all(color: borderColor),
                                                 ),
-                                              ],
-                                            ),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(Icons.north_east_rounded, size: 11, color: textColor),
+                                                    const SizedBox(width: 3),
+                                                    Text(
+                                                      label,
+                                                      style: GoogleFonts.outfit(
+                                                        color: textColor,
+                                                        fontSize: 10,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            },
                                           ),
                                           Row(
                                             mainAxisSize: MainAxisSize.min,
@@ -353,68 +378,111 @@ class RouteRestaurantsSheet extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            // Bottom Row: Distance + Action Button
+                            // Bottom Row: Distance + Action Buttons
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
+                                Flexible(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        ctx.l10n.routeDistanceLabel,
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF64748B),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      Flexible(
+                                        child: Text(
+                                          distanceText.isNotEmpty ? distanceText : '1.2 km',
+                                          style: GoogleFonts.outfit(
+                                            color: const Color(0xFF0F172A),
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      ctx.l10n.routeDistanceLabel,
-                                      style: GoogleFonts.outfit(
-                                        color: const Color(0xFF64748B),
-                                        fontSize: 12,
+                                    InkWell(
+                                      onTap: handleViewRoute,
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFFF7ED),
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(color: const Color(0xFFFDBA74)),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.alt_route_rounded,
+                                              color: Color(0xFFEA580C),
+                                              size: 13,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Xem đường',
+                                              style: GoogleFonts.outfit(
+                                                color: const Color(0xFFEA580C),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                    Text(
-                                      distanceText.isNotEmpty ? distanceText : '1.2 km',
-                                      style: GoogleFonts.outfit(
-                                        color: const Color(0xFF0F172A),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      onTap: handleRestaurantAction,
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFC6011),
+                                          borderRadius: BorderRadius.circular(20),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFFFC6011).withValues(alpha: 0.25),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              isDineIn ? Icons.table_restaurant_rounded : Icons.restaurant_menu_rounded,
+                                              color: Colors.white,
+                                              size: 14,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              isDineIn ? 'Đặt bàn' : ctx.l10n.routeViewMenu,
+                                              style: GoogleFonts.outfit(
+                                                color: Colors.white,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                            const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 15),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
-                                ),
-                                InkWell(
-                                  onTap: handleRestaurantAction,
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFC6011),
-                                      borderRadius: BorderRadius.circular(20),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFFFC6011).withValues(alpha: 0.25),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          isDineIn ? Icons.table_restaurant_rounded : Icons.restaurant_menu_rounded,
-                                          color: Colors.white,
-                                          size: 14,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          isDineIn ? 'Đặt bàn' : ctx.l10n.routeViewMenu,
-                                          style: GoogleFonts.outfit(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 2),
-                                        const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 15),
-                                      ],
-                                    ),
-                                  ),
                                 ),
                               ],
                             ),

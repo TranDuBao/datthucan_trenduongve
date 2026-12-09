@@ -6,6 +6,8 @@ import 'route_restaurants_sheet.dart';
 import 'distant_stores_sheet.dart';
 import '../providers/map_provider.dart';
 import '../models/route_model.dart';
+import '../view/menu/restaurant_detail_view.dart';
+import '../view/reservation/reservation_booking_view.dart';
 
 String _formatRouteDuration(BuildContext context, int totalSec) {
   if (totalSec >= 3600) {
@@ -301,8 +303,26 @@ class _RouteCard extends StatelessWidget {
     final String badgeText;
 
     if (stopoverStore != null) {
-      bannerText = context.l10n.routeStopoverBanner((stopoverStore['tenQuan'] ?? context.l10n.restaurantDefaultName).toString());
-      badgeText = context.l10n.routeStopoverBadge;
+      final storeName = (stopoverStore['tenQuan'] ?? context.l10n.restaurantDefaultName).toString();
+      final baseRoute = provider.currentRoute;
+      final detRoute = provider.stopoverRoute;
+      if (baseRoute != null && detRoute != null) {
+        final extraM = detRoute.totalDistanceMeters - baseRoute.totalDistanceMeters;
+        final extraMin = ((detRoute.totalDurationSeconds - baseRoute.totalDurationSeconds) / 60).round();
+        final distLabel = extraM <= 0
+            ? 'Không vòng thêm'
+            : extraM >= 1000
+                ? 'Đi thêm +${(extraM / 1000).toStringAsFixed(1)} km'
+                : 'Đi thêm +${extraM}m';
+        final timeLabel = extraMin > 0 ? ' (+$extraMin phút)' : '';
+        bannerText = 'Ghé $storeName • $distLabel$timeLabel';
+        badgeText = extraM <= 300
+            ? 'RẤT TIỆN'
+            : (extraM <= 800 ? 'TIỆN ĐƯỜNG' : 'HƠI VÒNG');
+      } else {
+        bannerText = context.l10n.routeStopoverBanner(storeName);
+        badgeText = context.l10n.routeStopoverBadge;
+      }
     } else if (provider.foodKeyword.isNotEmpty) {
       if (provider.isSearchingFood) {
         bannerText = context.l10n.routeSearchingFoodAlong(provider.foodKeyword);
@@ -398,6 +418,100 @@ class _RouteCard extends StatelessWidget {
   }
 
   Widget _buildConfirmButton(BuildContext context) {
+    final stopoverStore = provider.selectedStopoverStore;
+    if (stopoverStore != null) {
+      final isDineIn = provider.foodRouteOption == FoodRouteOption.dineIn;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: GestureDetector(
+                onTap: () => _showRouteRestaurantsSheet(context),
+                child: Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFDBA74)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.swap_horiz_rounded, color: Color(0xFFEA580C), size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Đổi quán',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFEA580C),
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 3,
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => isDineIn
+                          ? ReservationBookingView(restaurantObj: stopoverStore)
+                          : RestaurantDetailView(restaurantObj: stopoverStore),
+                    ),
+                  );
+                },
+                child: Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFC6011), Color(0xFFFF7A00)],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFC6011).withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isDineIn ? Icons.table_restaurant_rounded : Icons.restaurant_menu_rounded,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        isDineIn ? 'Đặt bàn' : context.l10n.routeViewMenu,
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 17),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: GestureDetector(

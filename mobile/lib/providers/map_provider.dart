@@ -619,6 +619,7 @@ class MapProvider extends ChangeNotifier {
   }
 
   Timer? _debounceTimer;
+  int _searchRequestSeq = 0;
   bool _isInitialized = false;
 
   // Init
@@ -763,6 +764,7 @@ class MapProvider extends ChangeNotifier {
 
   void onSearchChanged(String query, {required bool isOrigin}) {
     _debounceTimer?.cancel();
+    final reqId = ++_searchRequestSeq;
     if (query.isEmpty) {
       _suggestions = [];
       _showSuggestions = false;
@@ -786,23 +788,34 @@ class MapProvider extends ChangeNotifier {
     _debounceTimer = Timer(const Duration(milliseconds: 400), () async {
       final currentText = controller.text.trim();
       if (currentText.isEmpty) {
-        _isSearching = false;
-        notifyListeners();
+        if (reqId == _searchRequestSeq) {
+          _isSearching = false;
+          notifyListeners();
+        }
         return;
       }
-      final results = await _placesService.getAutocompleteSuggestions(
-        currentText,
-        biasLocation: _currentPosition,
-      );
-      _suggestions = results;
-      _isSearching = false;
-      notifyListeners();
+      try {
+        final results = await _placesService.getAutocompleteSuggestions(
+          currentText,
+          biasLocation: _currentPosition,
+        );
+        if (reqId != _searchRequestSeq) return;
+        _suggestions = results;
+      } finally {
+        if (reqId == _searchRequestSeq) {
+          _isSearching = false;
+          notifyListeners();
+        }
+      }
     });
   }
 
   Future<void> selectPlace(PlaceModel place, {required bool isOrigin}) async {
+    _debounceTimer?.cancel();
+    _searchRequestSeq++;
     _showSuggestions = false;
     _suggestions = [];
+    _isSearching = false;
     notifyListeners();
 
     if (isOrigin) {
