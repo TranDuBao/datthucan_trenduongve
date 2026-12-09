@@ -411,6 +411,25 @@ class _RouteCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (stopoverStore != null) ...[
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () => provider.clearStopover(),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEA580C).withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 13,
+                    color: Color(0xFFEA580C),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

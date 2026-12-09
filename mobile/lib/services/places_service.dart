@@ -12,8 +12,9 @@ class _CachedSearchEntry {
 }
 
 class PlacesService {
-  static const Duration _searchTimeout = Duration(seconds: 4);
-  static const Duration _reverseTimeout = Duration(seconds: 5);
+  static const Duration _searchTimeout = Duration(seconds: 6);
+  static const Duration _photonTimeout = Duration(seconds: 4);
+  static const Duration _reverseTimeout = Duration(seconds: 6);
   static const int maxCacheEntries = 30;
   static const Duration _cacheTtl = Duration(minutes: 10);
 
@@ -48,6 +49,48 @@ class PlacesService {
       List.unmodifiable(results),
       DateTime.now().add(_cacheTtl),
     );
+  }
+
+  /// Bổ sung dấu tiếng Việt cho các từ khóa địa danh phổ biến khi người dùng gõ không dấu
+  /// giúp TomTom Search (`vi-VN`) khớp chính xác và nhanh hơn (VD: "quan 2" -> "quận 2").
+  @visibleForTesting
+  static String expandVietnamesePlaceQuery(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return trimmed;
+    // Nếu người dùng đã tự gõ có dấu thì giữ nguyên
+    if (trimmed != normalizeVi(trimmed)) return trimmed;
+
+    var expanded = ' ${trimmed.toLowerCase()} ';
+    const replacements = <String, String>{
+      ' dai hoc ': ' đại học ',
+      ' cong nghiep ': ' công nghiệp ',
+      ' bach khoa ': ' bách khoa ',
+      ' kinh te ': ' kinh tế ',
+      ' su pham ': ' sư phạm ',
+      ' y duoc ': ' y dược ',
+      ' van lang ': ' văn lang ',
+      ' quan ': ' quận ',
+      ' phuong ': ' phường ',
+      ' duong ': ' đường ',
+      ' cho ': ' chợ ',
+      ' benh vien ': ' bệnh viện ',
+      ' cong vien ': ' công viên ',
+      ' nga tu ': ' ngã tư ',
+      ' binh thanh ': ' bình thạnh ',
+      ' go vap ': ' gò vấp ',
+      ' tan binh ': ' tân bình ',
+      ' tan phu ': ' tân phú ',
+      ' thu duc ': ' thủ đức ',
+      ' phu nhuan ': ' phú nhuận ',
+      ' binh tan ': ' bình tân ',
+      ' ben thanh ': ' bến thành ',
+      ' sai gon ': ' sài gòn ',
+      ' ho chi minh ': ' hồ chí minh ',
+    };
+    replacements.forEach((k, v) {
+      expanded = expanded.replaceAll(k, v);
+    });
+    return expanded.trim();
   }
 
   /// Bỏ dấu tiếng Việt để so khớp từ khóa không dấu chính xác
@@ -129,7 +172,8 @@ class PlacesService {
     if (queryText.isEmpty) return [];
 
     final normQuery = normalizeVi(queryText);
-    final tokens = normQuery.split(' ').where((t) => t.length >= 2).toList();
+    final tokens = normQuery.split(' ').where((t) => t.isNotEmpty).toList();
+    final apiQuery = expandVietnamesePlaceQuery(queryText);
     final biasKey = biasLocation != null
         ? '${biasLocation.latitude.toStringAsFixed(2)},${biasLocation.longitude.toStringAsFixed(2)}'
         : 'none';
@@ -143,7 +187,7 @@ class PlacesService {
 
     List<PlaceModel> tomTomList = [];
 
-    // 1. Thử tìm bằng TomTom API (timeout 4s)
+    // 1. Thử tìm bằng TomTom API (timeout 6s)
     final apiKey = ApiConfig.tomTomApiKey;
     if (apiKey.isNotEmpty && apiKey != 'YOUR_TOMTOM_API_KEY_HERE') {
       final queryParams = <String, String>{
@@ -164,13 +208,13 @@ class PlacesService {
         queryParams['lon'] = biasLocation.longitude.toString();
       }
 
-      final encodedPath = Uri.encodeComponent(queryText);
+      final encodedPath = Uri.encodeComponent(apiQuery);
       final uri = Uri.parse(
         'https://api.tomtom.com/search/2/search/$encodedPath.json',
       ).replace(queryParameters: queryParams);
 
       try {
-        debugPrint('[PlacesService] [Info] TomTom Search: "$queryText"');
+        debugPrint('[PlacesService] [Info] TomTom Search: "$apiQuery"');
         final response = await http.get(uri).timeout(_searchTimeout);
 
         if (response.statusCode == 200) {
@@ -195,8 +239,8 @@ class PlacesService {
     List<PlaceModel> combined = List.of(tomTomList);
     if (!hasStrongMatch(tomTomList, normQuery, tokens)) {
       final fallbackLists = await Future.wait([
-        _searchPhoton(queryText, biasLocation: biasLocation),
-        _searchNominatim(queryText),
+        _searchPhoton(apiQuery, biasLocation: biasLocation),
+        _searchNominatim(apiQuery),
       ]);
       for (final list in fallbackLists) {
         combined.addAll(list);
@@ -243,7 +287,7 @@ class PlacesService {
           'User-Agent': 'Mozilla/5.0 (Mobile; FlutterApp/1.0; FoodDelivery)',
           'Accept': 'application/json',
         },
-      ).timeout(_searchTimeout);
+      ).timeout(_photonTimeout);
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data =

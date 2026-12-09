@@ -403,13 +403,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get authSignUpFailed => 'Đăng ký thất bại. Vui lòng thử lại!';
 
   @override
-  String get homeDeliverTo => 'GIAO ĐẾN HIỆN TẠI';
+  String get homeDeliverTo => 'VỊ TRÍ HIỆN TẠI';
 
   @override
-  String get homePickupPoint => 'ĐIỂM ĐÓN';
+  String get homePickupPoint => 'VỊ TRÍ HIỆN TẠI';
 
   @override
-  String get homePickupHint => 'Nhập vị trí điểm đón...';
+  String get homePickupHint => 'Nhập vị trí xuất phát...';
 
   @override
   String get homeDestination => 'ĐIỂM ĐẾN';

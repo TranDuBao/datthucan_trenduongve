@@ -8,6 +8,7 @@ import 'notification_bell.dart';
 import 'food_search_suggestions_dropdown.dart';
 import 'place_search_suggestions_dropdown.dart';
 import 'guest_login_dialog.dart';
+import 'route_restaurants_sheet.dart';
 
 class SearchBarWidget extends StatefulWidget {
   const SearchBarWidget({super.key});
@@ -377,6 +378,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget>
                 TextField(
                   controller: provider.foodKeywordController,
                   focusNode: _foodFocus,
+                  textInputAction: TextInputAction.search,
                   style: GoogleFonts.outfit(
                     color: const Color(0xFF1C1C1E),
                     fontSize: 13,
@@ -395,9 +397,13 @@ class _SearchBarWidgetState extends State<SearchBarWidget>
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 2),
                   ),
-                  onSubmitted: (v) {
+                  onSubmitted: (v) async {
                     _foodFocus.unfocus();
-                    provider.setFoodKeyword(v);
+                    setState(() => _foodFocused = false);
+                    await provider.submitFoodSearch(v);
+                    if (mounted && provider.currentRoute != null && provider.routeRestaurants.isNotEmpty) {
+                      RouteRestaurantsSheet.show(context, provider);
+                    }
                   },
                   onChanged: (v) {
                     setState(() {});
@@ -411,7 +417,9 @@ class _SearchBarWidgetState extends State<SearchBarWidget>
               ],
             ),
           ),
-          if (provider.foodKeyword.isNotEmpty)
+          if (_foodFocused &&
+              (provider.foodKeyword.isNotEmpty ||
+                  provider.foodKeywordController.text.isNotEmpty)) ...[
             GestureDetector(
               onTap: () {
                 provider.clearFoodKeyword();
@@ -426,14 +434,22 @@ class _SearchBarWidgetState extends State<SearchBarWidget>
                 ),
                 child: const Icon(Icons.close_rounded, color: Color(0xFF8E8E93), size: 14),
               ),
-            )
-          else
-            IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              icon: const Icon(Icons.search_rounded, color: Color(0xFFFC6011), size: 20),
-              onPressed: () => provider.setFoodKeyword(provider.foodKeywordController.text),
             ),
+            const SizedBox(width: 8),
+          ],
+          IconButton(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            icon: const Icon(Icons.search_rounded, color: Color(0xFFFC6011), size: 21),
+            onPressed: () async {
+              _foodFocus.unfocus();
+              setState(() => _foodFocused = false);
+              await provider.submitFoodSearch(provider.foodKeywordController.text);
+              if (mounted && provider.currentRoute != null && provider.routeRestaurants.isNotEmpty) {
+                RouteRestaurantsSheet.show(context, provider);
+              }
+            },
+          ),
         ],
       ),
     );

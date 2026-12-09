@@ -177,8 +177,12 @@ class ActiveStopoverOrderCard extends StatelessWidget {
                           elevation: 0,
                         ),
                         onPressed: () {
+                          final alreadyPickedUp = provider.isOrderPickedUp;
                           Navigator.pop(ctx);
-                          provider.markOrderPickedUp(true);
+                          if (alreadyPickedUp) {
+                            provider.clearAll();
+                            return;
+                          }
                           OrderEnjoyMealModal.show(
                             context: context,
                             storeName: storeName,
@@ -371,7 +375,6 @@ class ActiveStopoverOrderCard extends StatelessWidget {
                       elevation: 0,
                     ),
                     onPressed: () {
-                      provider.markOrderPickedUp(true);
                       OrderEnjoyMealModal.show(
                         context: context,
                         storeName: storeName,

@@ -224,6 +224,19 @@ class MapProvider extends ChangeNotifier {
     });
   }
 
+  Future<void> submitFoodSearch(String kw) async {
+    _foodSearchDebounce?.cancel();
+    _foodKeyword = kw.trim();
+    _hasShownDistantModal = false;
+    if (foodKeywordController.text != kw) {
+      foodKeywordController.text = kw;
+    }
+    notifyListeners();
+    if (_currentRoute != null) {
+      await fetchRouteRestaurants();
+    }
+  }
+
   void clearFoodKeyword() {
     _foodSearchDebounce?.cancel();
     _foodKeyword = '';
@@ -445,12 +458,6 @@ class MapProvider extends ChangeNotifier {
   /// - Nếu có điểm đích B tiếp theo: Chuyển sang chặng Quán -> B
   /// - Nếu đích đến chính là quán ăn: Dọn sạch lộ trình (clearAll) để tránh hiện thẻ "Xác nhận lộ trình ghé lấy"
   Future<void> finishStopoverOrder() async {
-    // Nếu đơn hàng đã được đánh dấu nhận món rồi, bấm hoàn tất nghĩa là kết thúc toàn bộ lộ trình
-    if (_isOrderPickedUp) {
-      clearAll();
-      return;
-    }
-
     _navService.manualConfirmPickup();
     _isOrderPickedUp = true;
 
@@ -1159,8 +1166,11 @@ class MapProvider extends ChangeNotifier {
     _isFocusMode = false;
     _state = MapState.idle;
     _errorMessage = null;
-    RecentDestinationsService.invalidateCache();
-    _recentDestinations = [];
+    // Giữ lại lịch sử điểm đến khi người dùng bấm nút X xóa tuyến đường hiện tại
+    RecentDestinationsService.getRecentDestinations().then((list) {
+      _recentDestinations = list;
+      notifyListeners();
+    });
     originController.clear();
     destinationController.clear();
     foodKeywordController.clear();

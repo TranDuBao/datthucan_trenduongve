@@ -80,6 +80,15 @@ void main() {
       expect(service.readCacheForTest('key_new'), isNotNull);
     });
 
+    test('expandVietnamesePlaceQuery restores diacritics for common unaccented places', () {
+      expect(PlacesService.expandVietnamesePlaceQuery('quan 2'), 'quận 2');
+      expect(
+        PlacesService.expandVietnamesePlaceQuery('dai hoc cong nghiep'),
+        'đại học công nghiệp',
+      );
+      expect(PlacesService.expandVietnamesePlaceQuery('Quận 1'), 'Quận 1');
+    });
+
     test('cache does not store empty result lists', () {
       final service = PlacesService();
       service.writeCacheForTest('empty_query', []);

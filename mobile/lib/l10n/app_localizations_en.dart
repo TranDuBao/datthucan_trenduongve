@@ -403,13 +403,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUpFailed => 'Registration failed. Please try again!';
 
   @override
-  String get homeDeliverTo => 'DELIVER TO';
+  String get homeDeliverTo => 'CURRENT LOCATION';
 
   @override
-  String get homePickupPoint => 'PICKUP POINT';
+  String get homePickupPoint => 'CURRENT LOCATION';
 
   @override
-  String get homePickupHint => 'Enter pickup location...';
+  String get homePickupHint => 'Enter starting location...';
 
   @override
   String get homeDestination => 'DESTINATION';

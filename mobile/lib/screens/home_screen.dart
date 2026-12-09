@@ -762,8 +762,13 @@ class _OptimizedMapWidget extends StatelessWidget {
   ]) {
     final markers = <Marker>[];
 
-    // Pickup marker (Green dot)
-    if (originPlace != null) {
+    // Hợp nhất marker vị trí hiện tại & điểm xuất phát:
+    // Chỉ vẽ thêm chấm xanh khi người dùng chọn một điểm xuất phát khác cách vị trí GPS hiện tại > 120m
+    final livePos = context.read<MapProvider>().livePositionNotifier.value;
+    final bool showSeparateOriginMarker = originPlace != null &&
+        originPlace.id != 'current_loc' &&
+        const Distance().as(LengthUnit.Meter, originPlace.latLng, livePos) > 120;
+    if (showSeparateOriginMarker) {
       markers.add(
         Marker(
           point: originPlace.latLng,
@@ -858,7 +863,10 @@ class _OptimizedMapWidget extends StatelessWidget {
     // Along-route restaurant markers (Foodie badges with dish name)
     // Chỉ hiển thị khi người dùng tìm kiếm, ẩn hoàn toàn khi đang điều hướng đơn ghé quán
     if (activeStopoverOrder == null) {
-      for (final res in routeRestaurants) {
+      // Khi đang xem đường đến một quán cụ thể, ẩn các quán khác trên bản đồ để dễ theo dõi lộ trình A -> Quán -> B
+      final List<dynamic> storesToRender =
+          selectedStopoverStore != null ? [selectedStopoverStore] : routeRestaurants;
+      for (final res in storesToRender) {
         final double? lat = (res['lat'] as num?)?.toDouble();
         final double? lng = (res['lng'] as num?)?.toDouble();
         final String storeName = (res['tenQuan'] ?? res['name'] ?? 'Quán tiện đường').toString();

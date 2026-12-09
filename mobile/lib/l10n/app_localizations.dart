@@ -857,19 +857,19 @@ abstract class AppLocalizations {
   /// No description provided for @homeDeliverTo.
   ///
   /// In vi, this message translates to:
-  /// **'GIAO ĐẾN HIỆN TẠI'**
+  /// **'VỊ TRÍ HIỆN TẠI'**
   String get homeDeliverTo;
 
   /// No description provided for @homePickupPoint.
   ///
   /// In vi, this message translates to:
-  /// **'ĐIỂM ĐÓN'**
+  /// **'VỊ TRÍ HIỆN TẠI'**
   String get homePickupPoint;
 
   /// No description provided for @homePickupHint.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập vị trí điểm đón...'**
+  /// **'Nhập vị trí xuất phát...'**
   String get homePickupHint;
 
   /// No description provided for @homeDestination.
